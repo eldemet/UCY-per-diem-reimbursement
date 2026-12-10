@@ -1,0 +1,3679 @@
+{
+ "id": "CY-MOF-2025-03",
+ "title": "Cyprus Ministry of Finance – Daily Subsistence Allowance Rates",
+ "source": "Circular No. 1769, 20 Feb 2025 (Public Administration & Personnel Dept., ref. ΤΔΔΠ 13.12.004.001)",
+ "url": "https://www.mof.gov.cy/mof/papd/papd.nsf/00438BE25542E97DC2258C37004535E2/$file/89453044.pdf",
+ "validFrom": "2025-03-01",
+ "validTo": "2026-02-28",
+ "countries": [
+  {
+   "country": "Afghanistan",
+   "currency": "Afghani",
+   "iso": "AFN",
+   "locations": [
+    {
+     "name": "Kabul",
+     "amount": 11305
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 6907
+    }
+   ]
+  },
+  {
+   "country": "Albania",
+   "currency": "Lek(e)",
+   "iso": "ALL",
+   "locations": [
+    {
+     "name": "Tirana",
+     "amount": 14250
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 9386
+    }
+   ]
+  },
+  {
+   "country": "Algeria",
+   "currency": "Algerian Dinar",
+   "iso": "DZD",
+   "locations": [
+    {
+     "name": "Algiers",
+     "amount": 32870
+    },
+    {
+     "name": "Oran",
+     "amount": 39235
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 12730
+    }
+   ]
+  },
+  {
+   "country": "Andorra",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 230
+    }
+   ]
+  },
+  {
+   "country": "Angola",
+   "currency": "Kwanza",
+   "iso": "AOA",
+   "locations": [
+    {
+     "name": "Luanda",
+     "amount": 330600
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 105450
+    }
+   ]
+  },
+  {
+   "country": "Anguilla",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "All areas (15 Dec. – 14 Apr.)",
+     "amount": 1311
+    },
+    {
+     "name": "All areas (15 Apr. – 14 Dec.)",
+     "amount": 1169
+    }
+   ]
+  },
+  {
+   "country": "Antigua and Barbuda",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "Antigua (1 Apr. – 30 Nov.)",
+     "amount": 1197
+    },
+    {
+     "name": "Antigua (1 Dec. – 31 Mar.)",
+     "amount": 1406
+    }
+   ]
+  },
+  {
+   "country": "Argentina",
+   "currency": "Argentine Peso",
+   "iso": "ARS",
+   "locations": [
+    {
+     "name": "Buenos Aires",
+     "amount": 367650
+    },
+    {
+     "name": "Ushuaia",
+     "amount": 304950
+    },
+    {
+     "name": "Mendoza",
+     "amount": 412300
+    },
+    {
+     "name": "Neuquen",
+     "amount": 281200
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 154850
+    }
+   ]
+  },
+  {
+   "country": "Armenia",
+   "currency": "Armenian Dram",
+   "iso": "AMD",
+   "locations": [
+    {
+     "name": "Yerevan",
+     "amount": 78185
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 45125
+    }
+   ]
+  },
+  {
+   "country": "Aruba",
+   "currency": "N.A. Gulder",
+   "iso": "AWG",
+   "locations": [
+    {
+     "name": "All areas (16 Dec. – 14 Apr.)",
+     "amount": 675
+    },
+    {
+     "name": "All areas (15 Apr. – 15 Dec.)",
+     "amount": 532
+    }
+   ]
+  },
+  {
+   "country": "Australia",
+   "currency": "AUL Dollar",
+   "iso": "AUD",
+   "locations": [
+    {
+     "name": "Canberra, Melbourne & Sydney",
+     "amount": 443
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 428
+    }
+   ]
+  },
+  {
+   "country": "Austria",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 264
+    }
+   ]
+  },
+  {
+   "country": "Azerbaijan",
+   "currency": "(new) AZE Manat",
+   "iso": "AZN",
+   "locations": [
+    {
+     "name": "Baku",
+     "amount": 314
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 174
+    }
+   ]
+  },
+  {
+   "country": "Bahamas",
+   "currency": "Bahamian Dollar",
+   "iso": "BSD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 561
+    }
+   ]
+  },
+  {
+   "country": "Bahrain",
+   "currency": "Bahraini Dinar",
+   "iso": "BHD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 117
+    }
+   ]
+  },
+  {
+   "country": "Bangladesh",
+   "currency": "Bangl. Taka",
+   "iso": "BDT",
+   "locations": [
+    {
+     "name": "Dhaka",
+     "amount": 18050
+    },
+    {
+     "name": "Chittagong",
+     "amount": 12160
+    },
+    {
+     "name": "Cox's Bazaar",
+     "amount": 12065
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 10545
+    }
+   ]
+  },
+  {
+   "country": "Barbados",
+   "currency": "Barbados Dollar",
+   "iso": "BBD",
+   "locations": [
+    {
+     "name": "All areas (16 Dec. – 15 Apr.)",
+     "amount": 1017
+    },
+    {
+     "name": "All areas (16 Apr. – 15 Dec.)",
+     "amount": 855
+    }
+   ]
+  },
+  {
+   "country": "Belarus",
+   "currency": "New Belar. Ruble",
+   "iso": "BYN",
+   "locations": [
+    {
+     "name": "Minsk",
+     "amount": 855
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 301
+    }
+   ]
+  },
+  {
+   "country": "Belgium",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Brussels",
+     "amount": 345
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 245
+    }
+   ]
+  },
+  {
+   "country": "Belize",
+   "currency": "Belize Dollar",
+   "iso": "BZD",
+   "locations": [
+    {
+     "name": "Belize City",
+     "amount": 513
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 381
+    }
+   ]
+  },
+  {
+   "country": "Benin",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Cotonou",
+     "amount": 116850
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 54530
+    }
+   ]
+  },
+  {
+   "country": "Bhutan",
+   "currency": "Ngultrum",
+   "iso": "BTN",
+   "locations": [
+    {
+     "name": "Thimphu",
+     "amount": 9975
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 7201
+    }
+   ]
+  },
+  {
+   "country": "Bolivia",
+   "currency": "Boliviano",
+   "iso": "BOB",
+   "locations": [
+    {
+     "name": "La Paz",
+     "amount": 1045
+    },
+    {
+     "name": "Santa Cruz",
+     "amount": 1045
+    },
+    {
+     "name": "Cochabamba",
+     "amount": 618
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 570
+    }
+   ]
+  },
+  {
+   "country": "Bosnia - Herzegovina",
+   "currency": "Conv. Mark",
+   "iso": "BAM",
+   "locations": [
+    {
+     "name": "Sarajevo",
+     "amount": 285
+    },
+    {
+     "name": "Banja Luka",
+     "amount": 212
+    },
+    {
+     "name": "Mostar",
+     "amount": 178
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 157
+    }
+   ]
+  },
+  {
+   "country": "Botswana",
+   "currency": "Pula",
+   "iso": "BWP",
+   "locations": [
+    {
+     "name": "Gaborone",
+     "amount": 2926
+    },
+    {
+     "name": "Kasane",
+     "amount": 3534
+    },
+    {
+     "name": "Francistown",
+     "amount": 2508
+    },
+    {
+     "name": "Maun",
+     "amount": 2432
+    },
+    {
+     "name": "Palapye",
+     "amount": 2223
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2119
+    }
+   ]
+  },
+  {
+   "country": "Brazil",
+   "currency": "Braz. Real",
+   "iso": "BRL",
+   "locations": [
+    {
+     "name": "Brasilia",
+     "amount": 893
+    },
+    {
+     "name": "Sao Paulo",
+     "amount": 1226
+    },
+    {
+     "name": "Rio De Janeiro",
+     "amount": 1197
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 646
+    }
+   ]
+  },
+  {
+   "country": "British Virgin Islands",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "All areas (15 Dec. – 15 Apr.)",
+     "amount": 368
+    },
+    {
+     "name": "All areas (16 Apr. – 14 Dec.)",
+     "amount": 321
+    }
+   ]
+  },
+  {
+   "country": "Brunei",
+   "currency": "Brunei Dollar",
+   "iso": "BND",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 241
+    }
+   ]
+  },
+  {
+   "country": "Bulgaria",
+   "currency": "new Lev",
+   "iso": "BGN",
+   "locations": [
+    {
+     "name": "Sofia",
+     "amount": 397
+    },
+    {
+     "name": "Burgas, Plovdiv, Stara Zagora, Varna",
+     "amount": 247
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 216
+    }
+   ]
+  },
+  {
+   "country": "Burkina Faso",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Ouagadougou",
+     "amount": 133000
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 70205
+    }
+   ]
+  },
+  {
+   "country": "Burundi",
+   "currency": "Burundi Franc",
+   "iso": "BIF",
+   "locations": [
+    {
+     "name": "Bujumbura",
+     "amount": 751450
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 288800
+    }
+   ]
+  },
+  {
+   "country": "Cambodia",
+   "currency": "Camb. Riel",
+   "iso": "KHR",
+   "locations": [
+    {
+     "name": "Phnom Penh",
+     "amount": 572850
+    },
+    {
+     "name": "Siem Reap",
+     "amount": 438900
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 236550
+    }
+   ]
+  },
+  {
+   "country": "Cameroon",
+   "currency": "CFA Franc(XAF)",
+   "iso": "XAF",
+   "locations": [
+    {
+     "name": "Yaounde",
+     "amount": 119700
+    },
+    {
+     "name": "Douala",
+     "amount": 110200
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 66785
+    }
+   ]
+  },
+  {
+   "country": "Canada",
+   "currency": "Canadian Dollar",
+   "iso": "CAD",
+   "locations": [
+    {
+     "name": "Ottawa",
+     "amount": 513
+    },
+    {
+     "name": "Toronto",
+     "amount": 513
+    },
+    {
+     "name": "Montreal",
+     "amount": 467
+    },
+    {
+     "name": "Vancouver",
+     "amount": 513
+    },
+    {
+     "name": "Calgary",
+     "amount": 387
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 368
+    }
+   ]
+  },
+  {
+   "country": "Cape Verde",
+   "currency": "C.V. Escudo",
+   "iso": "CVE",
+   "locations": [
+    {
+     "name": "Praia",
+     "amount": 19475
+    },
+    {
+     "name": "Mindelo",
+     "amount": 19095
+    },
+    {
+     "name": "Santa Maria",
+     "amount": 27455
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 13300
+    }
+   ]
+  },
+  {
+   "country": "Cayman Islands",
+   "currency": "Caym. Dollar",
+   "iso": "KYD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 513
+    }
+   ]
+  },
+  {
+   "country": "Central African Republic",
+   "currency": "CFA Franc(XAF)",
+   "iso": "XAF",
+   "locations": [
+    {
+     "name": "Bangui",
+     "amount": 125400
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 49875
+    }
+   ]
+  },
+  {
+   "country": "Chad",
+   "currency": "CFA Franc(XAF)",
+   "iso": "XAF",
+   "locations": [
+    {
+     "name": "N'djamena",
+     "amount": 131100
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 61370
+    }
+   ]
+  },
+  {
+   "country": "Chile",
+   "currency": "Chilean Peso",
+   "iso": "CLP",
+   "locations": [
+    {
+     "name": "Santiago",
+     "amount": 240350
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 228950
+    }
+   ]
+  },
+  {
+   "country": "China",
+   "currency": "Renminbi",
+   "iso": "CNY",
+   "locations": [
+    {
+     "name": "Beijing",
+     "amount": 2033
+    },
+    {
+     "name": "Guangzhou",
+     "amount": 1482
+    },
+    {
+     "name": "Hangzhou",
+     "amount": 1473
+    },
+    {
+     "name": "Shanghai",
+     "amount": 1767
+    },
+    {
+     "name": "Tianjin",
+     "amount": 1216
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1340
+    }
+   ]
+  },
+  {
+   "country": "China, Hong Kong",
+   "currency": "Hong Kong Dollar",
+   "iso": "HKD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 1995
+    }
+   ]
+  },
+  {
+   "country": "China, Macau",
+   "currency": "Pataca",
+   "iso": "MOP",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 1273
+    }
+   ]
+  },
+  {
+   "country": "Colombia",
+   "currency": "Colombian Peso",
+   "iso": "COP",
+   "locations": [
+    {
+     "name": "Bogota",
+     "amount": 508250
+    },
+    {
+     "name": "Cartagena",
+     "amount": 667850
+    },
+    {
+     "name": "Cali",
+     "amount": 551950
+    },
+    {
+     "name": "Santa Marta",
+     "amount": 812250
+    },
+    {
+     "name": "Bucaramanga",
+     "amount": 403750
+    },
+    {
+     "name": "Medellin",
+     "amount": 636500
+    },
+    {
+     "name": "Barranquilla",
+     "amount": 492100
+    },
+    {
+     "name": "Buenaventura",
+     "amount": 391400
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 342000
+    }
+   ]
+  },
+  {
+   "country": "Comoros",
+   "currency": "Comoros Franc",
+   "iso": "KMF",
+   "locations": [
+    {
+     "name": "Moroni",
+     "amount": 110200
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 85405
+    }
+   ]
+  },
+  {
+   "country": "Congo",
+   "currency": "CFA Franc(XAF)",
+   "iso": "XAF",
+   "locations": [
+    {
+     "name": "Brazzaville",
+     "amount": 175750
+    },
+    {
+     "name": "Pointe-Noire",
+     "amount": 160550
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 71915
+    }
+   ]
+  },
+  {
+   "country": "Congo, Democratic Rep.",
+   "currency": "Franc Congolais",
+   "iso": "CDF",
+   "locations": [
+    {
+     "name": "Kinshasa",
+     "amount": 623200
+    },
+    {
+     "name": "All areas (Mbuji – Mayi)",
+     "amount": 472150
+    },
+    {
+     "name": "Matadi",
+     "amount": 494000
+    },
+    {
+     "name": "Bukavu, Goma",
+     "amount": 545300
+    },
+    {
+     "name": "Lubumbashi",
+     "amount": 574750
+    },
+    {
+     "name": "Kananga",
+     "amount": 450300
+    },
+    {
+     "name": "Bandundu",
+     "amount": 388550
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 380000
+    }
+   ]
+  },
+  {
+   "country": "Cook Islands",
+   "currency": "NZE Dollar",
+   "iso": "NZD",
+   "locations": [
+    {
+     "name": "Rarotonga",
+     "amount": 646
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 426
+    }
+   ]
+  },
+  {
+   "country": "Costa Rica",
+   "currency": "COS Colon",
+   "iso": "CRC",
+   "locations": [
+    {
+     "name": "San Jose",
+     "amount": 104500
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 68875
+    }
+   ]
+  },
+  {
+   "country": "Cote d'Ivoire",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Abidjan",
+     "amount": 106400
+    },
+    {
+     "name": "Yamoussoukro",
+     "amount": 116850
+    },
+    {
+     "name": "San Pedro",
+     "amount": 90155
+    },
+    {
+     "name": "Grand Bassam",
+     "amount": 91580
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 79325
+    }
+   ]
+  },
+  {
+   "country": "Croatia",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Zagreb",
+     "amount": 314
+    },
+    {
+     "name": "Dubrovnik",
+     "amount": 298
+    },
+    {
+     "name": "Opatija",
+     "amount": 307
+    },
+    {
+     "name": "Zadar",
+     "amount": 261
+    },
+    {
+     "name": "Split",
+     "amount": 293
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 190
+    }
+   ]
+  },
+  {
+   "country": "Cuba",
+   "currency": "Cuban Peso",
+   "iso": "CUP",
+   "locations": [
+    {
+     "name": "Havana",
+     "amount": 5833
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2347
+    }
+   ]
+  },
+  {
+   "country": "Czech Republic",
+   "currency": "Czech Koruna",
+   "iso": "CZK",
+   "locations": [
+    {
+     "name": "Prague",
+     "amount": 5672
+    },
+    {
+     "name": "Karlovy Vary",
+     "amount": 7315
+    },
+    {
+     "name": "Cesky Krumlov",
+     "amount": 4731
+    },
+    {
+     "name": "Brno",
+     "amount": 4845
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 3335
+    }
+   ]
+  },
+  {
+   "country": "Denmark",
+   "currency": "Danish Krone",
+   "iso": "DKK",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 2423
+    }
+   ]
+  },
+  {
+   "country": "Djibouti",
+   "currency": "Dji. Francs",
+   "iso": "DJF",
+   "locations": [
+    {
+     "name": "Djibouti",
+     "amount": 43795
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 19380
+    }
+   ]
+  },
+  {
+   "country": "Dominica",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 1140
+    }
+   ]
+  },
+  {
+   "country": "Dominican Republic",
+   "currency": "Dom. Peso",
+   "iso": "DOP",
+   "locations": [
+    {
+     "name": "Santo Domingo",
+     "amount": 14250
+    },
+    {
+     "name": "Santiago",
+     "amount": 12350
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 4266
+    }
+   ]
+  },
+  {
+   "country": "Ecuador",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Quito",
+     "amount": 176
+    },
+    {
+     "name": "Guayaquil",
+     "amount": 187
+    },
+    {
+     "name": "Cuenca",
+     "amount": 173
+    },
+    {
+     "name": "Galapagos",
+     "amount": 328
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 111
+    }
+   ]
+  },
+  {
+   "country": "Egypt",
+   "currency": "Egyptian Pound",
+   "iso": "EGP",
+   "locations": [
+    {
+     "name": "Cairo",
+     "amount": 14535
+    },
+    {
+     "name": "Alexandria",
+     "amount": 12350
+    },
+    {
+     "name": "Sharm El Sheikh",
+     "amount": 12350
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 9348
+    }
+   ]
+  },
+  {
+   "country": "El Salvador",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "San Salvador",
+     "amount": 223
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 137
+    }
+   ]
+  },
+  {
+   "country": "Equatorial Guinea",
+   "currency": "CFA Franc(XAF)",
+   "iso": "XAF",
+   "locations": [
+    {
+     "name": "Malabo",
+     "amount": 133950
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 122550
+    }
+   ]
+  },
+  {
+   "country": "Eritrea",
+   "currency": "Nafka",
+   "iso": "ERN",
+   "locations": [
+    {
+     "name": "Asmara",
+     "amount": 2261
+    },
+    {
+     "name": "Massawa",
+     "amount": 2299
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1634
+    }
+   ]
+  },
+  {
+   "country": "Estonia",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 259
+    }
+   ]
+  },
+  {
+   "country": "Eswatini",
+   "currency": "Lilangeni",
+   "iso": "SZL",
+   "locations": [
+    {
+     "name": "Mbabane",
+     "amount": 2822
+    },
+    {
+     "name": "Ezulwini",
+     "amount": 3591
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2309
+    }
+   ]
+  },
+  {
+   "country": "Ethiopia",
+   "currency": "Birr",
+   "iso": "ETB",
+   "locations": [
+    {
+     "name": "Addis Ababa",
+     "amount": 25080
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 8873
+    }
+   ]
+  },
+  {
+   "country": "Fiji",
+   "currency": "Fiji Dollar",
+   "iso": "FJD",
+   "locations": [
+    {
+     "name": "Suva",
+     "amount": 684
+    },
+    {
+     "name": "Coral Coast",
+     "amount": 779
+    },
+    {
+     "name": "Nadi",
+     "amount": 494
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 356
+    }
+   ]
+  },
+  {
+   "country": "Finland",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Helsinki",
+     "amount": 308
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 276
+    }
+   ]
+  },
+  {
+   "country": "France",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Paris",
+     "amount": 339
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 305
+    }
+   ]
+  },
+  {
+   "country": "France, New Caledonia",
+   "currency": "CPF Franc",
+   "iso": "XPF",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 33345
+    }
+   ]
+  },
+  {
+   "country": "Gabon",
+   "currency": "CFA Franc(XAF)",
+   "iso": "XAF",
+   "locations": [
+    {
+     "name": "Libreville",
+     "amount": 187150
+    },
+    {
+     "name": "Port Gentil",
+     "amount": 218500
+    },
+    {
+     "name": "Francesville",
+     "amount": 183350
+    },
+    {
+     "name": "Lambarene",
+     "amount": 116850
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 78850
+    }
+   ]
+  },
+  {
+   "country": "Gambia",
+   "currency": "Gambian Dalasi",
+   "iso": "GMD",
+   "locations": [
+    {
+     "name": "Banjul",
+     "amount": 13110
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 3097
+    }
+   ]
+  },
+  {
+   "country": "Georgia",
+   "currency": "Lari",
+   "iso": "GEL",
+   "locations": [
+    {
+     "name": "Tbilisi",
+     "amount": 542
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 471
+    }
+   ]
+  },
+  {
+   "country": "Germany",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Berlin",
+     "amount": 304
+    },
+    {
+     "name": "Hamburg",
+     "amount": 355
+    },
+    {
+     "name": "Munich",
+     "amount": 353
+    },
+    {
+     "name": "Bonn",
+     "amount": 281
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 276
+    }
+   ]
+  },
+  {
+   "country": "Ghana",
+   "currency": "new Cedi",
+   "iso": "GHS",
+   "locations": [
+    {
+     "name": "Accra",
+     "amount": 4503
+    },
+    {
+     "name": "Akosombo",
+     "amount": 3838
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2955
+    }
+   ]
+  },
+  {
+   "country": "Greece",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Athens",
+     "amount": 253
+    },
+    {
+     "name": "Thessaloniki",
+     "amount": 179
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 162
+    }
+   ]
+  },
+  {
+   "country": "Grenada",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "All areas (15 Dec. – 15 Apr.)",
+     "amount": 817
+    },
+    {
+     "name": "All areas (16 Apr. – 14 Dec.)",
+     "amount": 665
+    }
+   ]
+  },
+  {
+   "country": "Guam",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 253
+    }
+   ]
+  },
+  {
+   "country": "Guatemala",
+   "currency": "Quetzal (es)",
+   "iso": "GTQ",
+   "locations": [
+    {
+     "name": "Guatemala City",
+     "amount": 1682
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 912
+    }
+   ]
+  },
+  {
+   "country": "Guinea",
+   "currency": "Guinean Franc",
+   "iso": "GNF",
+   "locations": [
+    {
+     "name": "Conakry",
+     "amount": 1953200
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1413600
+    }
+   ]
+  },
+  {
+   "country": "Guinea Bissau",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Bissau",
+     "amount": 71345
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 51300
+    }
+   ]
+  },
+  {
+   "country": "Guyana",
+   "currency": "Guyana Dollar",
+   "iso": "GYD",
+   "locations": [
+    {
+     "name": "Georgetown",
+     "amount": 50065
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 29165
+    }
+   ]
+  },
+  {
+   "country": "Haiti",
+   "currency": "Gourde",
+   "iso": "HTG",
+   "locations": [
+    {
+     "name": "Port-Au-Prince",
+     "amount": 30400
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 21375
+    }
+   ]
+  },
+  {
+   "country": "Honduras",
+   "currency": "Lempira",
+   "iso": "HNL",
+   "locations": [
+    {
+     "name": "Tegucigalpa",
+     "amount": 5729
+    },
+    {
+     "name": "San Pedro Sula",
+     "amount": 5653
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 3211
+    }
+   ]
+  },
+  {
+   "country": "Hungary",
+   "currency": "Forint",
+   "iso": "HUF",
+   "locations": [
+    {
+     "name": "Budapest",
+     "amount": 96900
+    },
+    {
+     "name": "Visegrad",
+     "amount": 86165
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 62510
+    }
+   ]
+  },
+  {
+   "country": "Iceland",
+   "currency": "Iceland Krona",
+   "iso": "ISK",
+   "locations": [
+    {
+     "name": "All areas (May – Sept.)",
+     "amount": 42370
+    },
+    {
+     "name": "All areas (Oct. – Apr.)",
+     "amount": 33155
+    }
+   ]
+  },
+  {
+   "country": "India",
+   "currency": "Indian Rupee",
+   "iso": "INR",
+   "locations": [
+    {
+     "name": "New Delhi (April – August)",
+     "amount": 18905
+    },
+    {
+     "name": "New Delhi (September – March)",
+     "amount": 21565
+    },
+    {
+     "name": "Mumbai (Bombay)",
+     "amount": 21660
+    },
+    {
+     "name": "Chennai",
+     "amount": 17290
+    },
+    {
+     "name": "Bengaluru",
+     "amount": 20710
+    },
+    {
+     "name": "Kolkata (Calcutta)",
+     "amount": 15200
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 13015
+    }
+   ]
+  },
+  {
+   "country": "Indonesia",
+   "currency": "Rupiah",
+   "iso": "IDR",
+   "locations": [
+    {
+     "name": "Jakarta",
+     "amount": 3427600
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1822100
+    }
+   ]
+  },
+  {
+   "country": "Iran",
+   "currency": "Iranian Rial",
+   "iso": "IRR",
+   "locations": [
+    {
+     "name": "Tehran",
+     "amount": 111532850
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 74355550
+    }
+   ]
+  },
+  {
+   "country": "Iraq",
+   "currency": "Iraqi Dinar",
+   "iso": "IQD",
+   "locations": [
+    {
+     "name": "Baghdad",
+     "amount": 345800
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 216600
+    }
+   ]
+  },
+  {
+   "country": "Ireland",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 274
+    }
+   ]
+  },
+  {
+   "country": "Israel",
+   "currency": "Shekel",
+   "iso": "ILS",
+   "locations": [
+    {
+     "name": "Tel Aviv",
+     "amount": 1216
+    },
+    {
+     "name": "Haifa",
+     "amount": 1207
+    },
+    {
+     "name": "Jerusalem",
+     "amount": 1017
+    },
+    {
+     "name": "Tiberias",
+     "amount": 1064
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1017
+    }
+   ]
+  },
+  {
+   "country": "Italy",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Rome",
+     "amount": 357
+    },
+    {
+     "name": "Florence",
+     "amount": 316
+    },
+    {
+     "name": "Milan",
+     "amount": 421
+    },
+    {
+     "name": "Venice",
+     "amount": 403
+    },
+    {
+     "name": "Naples",
+     "amount": 366
+    },
+    {
+     "name": "Palermo",
+     "amount": 281
+    },
+    {
+     "name": "Turin",
+     "amount": 285
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 197
+    }
+   ]
+  },
+  {
+   "country": "Jamaica",
+   "currency": "Jamaican Dollar",
+   "iso": "JMD",
+   "locations": [
+    {
+     "name": "Kingston",
+     "amount": 75810
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 67640
+    }
+   ]
+  },
+  {
+   "country": "Japan",
+   "currency": "Yen",
+   "iso": "JPY",
+   "locations": [
+    {
+     "name": "Tokyo",
+     "amount": 41515
+    },
+    {
+     "name": "Kyoto",
+     "amount": 43035
+    },
+    {
+     "name": "Osaka",
+     "amount": 35055
+    },
+    {
+     "name": "Yokohama",
+     "amount": 39710
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 26790
+    }
+   ]
+  },
+  {
+   "country": "Jordan",
+   "currency": "Jordanian Dinar",
+   "iso": "JOD",
+   "locations": [
+    {
+     "name": "Amman",
+     "amount": 162
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 98
+    }
+   ]
+  },
+  {
+   "country": "Kazakhstan",
+   "currency": "Tenge",
+   "iso": "KZT",
+   "locations": [
+    {
+     "name": "Astana / Nur-Sultan",
+     "amount": 120650
+    },
+    {
+     "name": "Atyrau",
+     "amount": 85690
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 74860
+    }
+   ]
+  },
+  {
+   "country": "Kenya",
+   "currency": "Shilling",
+   "iso": "KES",
+   "locations": [
+    {
+     "name": "Nairobi",
+     "amount": 32680
+    },
+    {
+     "name": "Mombasa",
+     "amount": 26600
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 12540
+    }
+   ]
+  },
+  {
+   "country": "Kiribati",
+   "currency": "AUL Dollar",
+   "iso": "AUD",
+   "locations": [
+    {
+     "name": "Christmas Island",
+     "amount": 176
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 201
+    }
+   ]
+  },
+  {
+   "country": "Korea, Dem. People's Rep.",
+   "currency": "N. Korean Won",
+   "iso": "KPW",
+   "locations": [
+    {
+     "name": "Pyongyang",
+     "amount": 26315
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 10355
+    }
+   ]
+  },
+  {
+   "country": "Korea, Rep. of",
+   "currency": "S. Korean Won",
+   "iso": "KRW",
+   "locations": [
+    {
+     "name": "Seoul",
+     "amount": 381900
+    },
+    {
+     "name": "Cheju Island",
+     "amount": 422750
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 343900
+    }
+   ]
+  },
+  {
+   "country": "Kuwait",
+   "currency": "Kuwaiti Dinar",
+   "iso": "KWD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 93
+    }
+   ]
+  },
+  {
+   "country": "Kyrgyzstan",
+   "currency": "Som",
+   "iso": "KGS",
+   "locations": [
+    {
+     "name": "Bishkek",
+     "amount": 13585
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 6052
+    }
+   ]
+  },
+  {
+   "country": "Lao People's Dem. Rep.",
+   "currency": "Kip",
+   "iso": "LAK",
+   "locations": [
+    {
+     "name": "Vientiane",
+     "amount": 4837400
+    },
+    {
+     "name": "Luang Prabang",
+     "amount": 3716400
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1536150
+    }
+   ]
+  },
+  {
+   "country": "Latvia",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Riga",
+     "amount": 202
+    },
+    {
+     "name": "Jurmala",
+     "amount": 205
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 130
+    }
+   ]
+  },
+  {
+   "country": "Lebanon",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Greater Beirut",
+     "amount": 294
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 194
+    }
+   ]
+  },
+  {
+   "country": "Lesotho",
+   "currency": "Loti",
+   "iso": "LSL",
+   "locations": [
+    {
+     "name": "Maseru",
+     "amount": 3639
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1520
+    }
+   ]
+  },
+  {
+   "country": "Liberia",
+   "currency": "Liberian Dollar",
+   "iso": "LRD",
+   "locations": [
+    {
+     "name": "Monrovia",
+     "amount": 47120
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 27170
+    }
+   ]
+  },
+  {
+   "country": "Libya",
+   "currency": "Libyan Dinar",
+   "iso": "LYD",
+   "locations": [
+    {
+     "name": "Tripoli",
+     "amount": 893
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 732
+    }
+   ]
+  },
+  {
+   "country": "Liechtenstein",
+   "currency": "Swiss Franc",
+   "iso": "CHF",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 352
+    }
+   ]
+  },
+  {
+   "country": "Lithuania",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Vilnius",
+     "amount": 185
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 124
+    }
+   ]
+  },
+  {
+   "country": "Luxembourg",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 409
+    }
+   ]
+  },
+  {
+   "country": "Madagascar",
+   "currency": "Ariary (New M. Franc)",
+   "iso": "MGA",
+   "locations": [
+    {
+     "name": "Antananarivo",
+     "amount": 914850
+    },
+    {
+     "name": "Nosy-Be",
+     "amount": 906300
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 355300
+    }
+   ]
+  },
+  {
+   "country": "Malawi",
+   "currency": "Kwacha",
+   "iso": "MWK",
+   "locations": [
+    {
+     "name": "Lilongwe",
+     "amount": 294500
+    },
+    {
+     "name": "Mangochi",
+     "amount": 425600
+    },
+    {
+     "name": "Blantyre",
+     "amount": 361000
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 234650
+    }
+   ]
+  },
+  {
+   "country": "Malaysia",
+   "currency": "Ringgit",
+   "iso": "MYR",
+   "locations": [
+    {
+     "name": "Kuala Lumpur, Cyberjaya, Putrajaya",
+     "amount": 1007
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 789
+    }
+   ]
+  },
+  {
+   "country": "Maldives",
+   "currency": "Rufiyaa",
+   "iso": "MVR",
+   "locations": [
+    {
+     "name": "Male",
+     "amount": 3990
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2052
+    }
+   ]
+  },
+  {
+   "country": "Mali",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Bamako",
+     "amount": 121600
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 60420
+    }
+   ]
+  },
+  {
+   "country": "Malta",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 244
+    }
+   ]
+  },
+  {
+   "country": "Marshall Islands",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Majuro",
+     "amount": 210
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 137
+    }
+   ]
+  },
+  {
+   "country": "Mauritania",
+   "currency": "Ouguiya",
+   "iso": "MRU",
+   "locations": [
+    {
+     "name": "Nouakchott",
+     "amount": 6508
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 3040
+    }
+   ]
+  },
+  {
+   "country": "Mauritius",
+   "currency": "Mauritius Rupee",
+   "iso": "MUR",
+   "locations": [
+    {
+     "name": "Port Louis/Mauritius",
+     "amount": 11875
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 6365
+    }
+   ]
+  },
+  {
+   "country": "Mexico",
+   "currency": "Mexican Peso",
+   "iso": "MXN",
+   "locations": [
+    {
+     "name": "Mexico City",
+     "amount": 7135
+    },
+    {
+     "name": "Acapulco, Guerrero",
+     "amount": 4494
+    },
+    {
+     "name": "Cancun, Quintana Roo",
+     "amount": 5073
+    },
+    {
+     "name": "Monterrey, Nuevo Leon",
+     "amount": 4380
+    },
+    {
+     "name": "Puerto Vallarta, Jalisco",
+     "amount": 4883
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2746
+    }
+   ]
+  },
+  {
+   "country": "Micronesia, Federal States of",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Kosrae",
+     "amount": 229
+    },
+    {
+     "name": "Yap",
+     "amount": 249
+    },
+    {
+     "name": "Ponape",
+     "amount": 212
+    },
+    {
+     "name": "Truk",
+     "amount": 214
+    }
+   ]
+  },
+  {
+   "country": "Moldova, Republic of",
+   "currency": "Moldovan Leu",
+   "iso": "MDL",
+   "locations": [
+    {
+     "name": "Chisinau",
+     "amount": 3107
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2841
+    }
+   ]
+  },
+  {
+   "country": "Monaco",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 275
+    }
+   ]
+  },
+  {
+   "country": "Mongolia",
+   "currency": "Mongolian Tugrik",
+   "iso": "MNT",
+   "locations": [
+    {
+     "name": "Ulaanbaatar",
+     "amount": 599450
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 378100
+    }
+   ]
+  },
+  {
+   "country": "Montenegro",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Podgorica",
+     "amount": 154
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 95
+    }
+   ]
+  },
+  {
+   "country": "Montserrat",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 627
+    }
+   ]
+  },
+  {
+   "country": "Morocco",
+   "currency": "Morocco Dirham",
+   "iso": "MAD",
+   "locations": [
+    {
+     "name": "Rabat",
+     "amount": 2375
+    },
+    {
+     "name": "Casablanca",
+     "amount": 2347
+    },
+    {
+     "name": "Marrakech",
+     "amount": 2356
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1900
+    }
+   ]
+  },
+  {
+   "country": "Mozambique",
+   "currency": "Metical (new)",
+   "iso": "MZN",
+   "locations": [
+    {
+     "name": "Maputo",
+     "amount": 14250
+    },
+    {
+     "name": "Pemba",
+     "amount": 12540
+    },
+    {
+     "name": "Beira",
+     "amount": 11495
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 10355
+    }
+   ]
+  },
+  {
+   "country": "Myanmar",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Naypyitaw",
+     "amount": 96
+    },
+    {
+     "name": "Mandalay",
+     "amount": 90
+    },
+    {
+     "name": "Nyaungoo-Bagan",
+     "amount": 105
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 71
+    }
+   ]
+  },
+  {
+   "country": "Namibia",
+   "currency": "Namibia Dollar",
+   "iso": "NAD",
+   "locations": [
+    {
+     "name": "Windhoek",
+     "amount": 2755
+    },
+    {
+     "name": "Walvis Bay",
+     "amount": 2679
+    },
+    {
+     "name": "Katima Mulilo",
+     "amount": 2945
+    },
+    {
+     "name": "Keetmanshoop",
+     "amount": 2185
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1482
+    }
+   ]
+  },
+  {
+   "country": "Nauru",
+   "currency": "AUL Dollar",
+   "iso": "AUD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 282
+    }
+   ]
+  },
+  {
+   "country": "Nepal",
+   "currency": "Nepalese Rupee",
+   "iso": "NPR",
+   "locations": [
+    {
+     "name": "Kathmandu",
+     "amount": 24890
+    },
+    {
+     "name": "Pokhara and Lumbini",
+     "amount": 12635
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 6850
+    }
+   ]
+  },
+  {
+   "country": "Netherlands",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 270
+    }
+   ]
+  },
+  {
+   "country": "Netherlands Antilles",
+   "currency": "N.A. Gulder",
+   "iso": "ANG",
+   "locations": [
+    {
+     "name": "Curacao (16 Dec. – 14 Apr.)",
+     "amount": 551
+    },
+    {
+     "name": "Curacao (15 Apr. – 15 Dec.)",
+     "amount": 504
+    },
+    {
+     "name": "St. Maarten (16 Dec. – 14 Apr.)",
+     "amount": 494
+    },
+    {
+     "name": "St. Maarten (15 Apr. – 15 Dec.)",
+     "amount": 444
+    }
+   ]
+  },
+  {
+   "country": "New Zealand",
+   "currency": "NZE Dollar",
+   "iso": "NZD",
+   "locations": [
+    {
+     "name": "Auckland and Wellington",
+     "amount": 474
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 437
+    }
+   ]
+  },
+  {
+   "country": "Nicaragua",
+   "currency": "Cordoba Oro",
+   "iso": "NIO",
+   "locations": [
+    {
+     "name": "Managua",
+     "amount": 5947
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 3097
+    }
+   ]
+  },
+  {
+   "country": "Niger",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Niamey",
+     "amount": 96900
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 59945
+    }
+   ]
+  },
+  {
+   "country": "Nigeria",
+   "currency": "Naira",
+   "iso": "NGN",
+   "locations": [
+    {
+     "name": "Abuja",
+     "amount": 254600
+    },
+    {
+     "name": "Lagos",
+     "amount": 229900
+    },
+    {
+     "name": "Port Harcourt",
+     "amount": 209950
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 118750
+    }
+   ]
+  },
+  {
+   "country": "Niue",
+   "currency": "NZE Dollar",
+   "iso": "NZD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 385
+    }
+   ]
+  },
+  {
+   "country": "North Macedonia, Republic of",
+   "currency": "Denar",
+   "iso": "MKD",
+   "locations": [
+    {
+     "name": "Skopje",
+     "amount": 10830
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 4912
+    }
+   ]
+  },
+  {
+   "country": "Norway",
+   "currency": "Norwegian Krone",
+   "iso": "NOK",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 3734
+    }
+   ]
+  },
+  {
+   "country": "Oman",
+   "currency": "Rial Omani",
+   "iso": "OMR",
+   "locations": [
+    {
+     "name": "Muscat",
+     "amount": 107
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 87
+    }
+   ]
+  },
+  {
+   "country": "Pakistan",
+   "currency": "Pakistani Rupee",
+   "iso": "PKR",
+   "locations": [
+    {
+     "name": "Islamabad/Rawalpindi",
+     "amount": 41135
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 23845
+    }
+   ]
+  },
+  {
+   "country": "Palau",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 298
+    }
+   ]
+  },
+  {
+   "country": "Panama",
+   "currency": "Balboa",
+   "iso": "PAB",
+   "locations": [
+    {
+     "name": "Panama City",
+     "amount": 219
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 148
+    }
+   ]
+  },
+  {
+   "country": "Papua New Guinea",
+   "currency": "Kina",
+   "iso": "PGK",
+   "locations": [
+    {
+     "name": "Port Moresby",
+     "amount": 1074
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 608
+    }
+   ]
+  },
+  {
+   "country": "Paraguay",
+   "currency": "Guarani",
+   "iso": "PYG",
+   "locations": [
+    {
+     "name": "Asuncion",
+     "amount": 1647300
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 898700
+    }
+   ]
+  },
+  {
+   "country": "Peru",
+   "currency": "Nuevo Sol",
+   "iso": "PEN",
+   "locations": [
+    {
+     "name": "Lima",
+     "amount": 779
+    },
+    {
+     "name": "Cuzco",
+     "amount": 836
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 580
+    }
+   ]
+  },
+  {
+   "country": "Philippines",
+   "currency": "Philipp. Peso",
+   "iso": "PHP",
+   "locations": [
+    {
+     "name": "Metro Manila",
+     "amount": 17480
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 8978
+    }
+   ]
+  },
+  {
+   "country": "Poland",
+   "currency": "Zloty",
+   "iso": "PLN",
+   "locations": [
+    {
+     "name": "Warsaw",
+     "amount": 903
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 836
+    }
+   ]
+  },
+  {
+   "country": "Portugal",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Lisbon",
+     "amount": 260
+    },
+    {
+     "name": "Porto",
+     "amount": 281
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 168
+    }
+   ]
+  },
+  {
+   "country": "Qatar",
+   "currency": "Qatari Rial",
+   "iso": "QAR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 1226
+    }
+   ]
+  },
+  {
+   "country": "Romania",
+   "currency": "Leu (new)",
+   "iso": "RON",
+   "locations": [
+    {
+     "name": "Bucharest",
+     "amount": 1178
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 580
+    }
+   ]
+  },
+  {
+   "country": "Russian Federation",
+   "currency": "Rouble",
+   "iso": "RUB",
+   "locations": [
+    {
+     "name": "Moscow",
+     "amount": 26980
+    },
+    {
+     "name": "St. Petersburg",
+     "amount": 26030
+    },
+    {
+     "name": "Vladivostok",
+     "amount": 17955
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 12350
+    }
+   ]
+  },
+  {
+   "country": "Rwanda",
+   "currency": "Rwanda Franc",
+   "iso": "RWF",
+   "locations": [
+    {
+     "name": "Kigali",
+     "amount": 330600
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 204250
+    }
+   ]
+  },
+  {
+   "country": "Saint Kitts and Nevis",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "All areas (15 Dec. – 14 Apr.)",
+     "amount": 1045
+    },
+    {
+     "name": "All areas (15 Apr. – 14 Dec.)",
+     "amount": 903
+    }
+   ]
+  },
+  {
+   "country": "Saint Lucia",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "All areas (15 Dec. – 14 Apr.)",
+     "amount": 1359
+    },
+    {
+     "name": "All areas (15 Apr. – 14 Dec.)",
+     "amount": 1273
+    }
+   ]
+  },
+  {
+   "country": "Saint Vincent-Grenadines",
+   "currency": "E.C. Dollar",
+   "iso": "XCD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 836
+    }
+   ]
+  },
+  {
+   "country": "Samoa",
+   "currency": "Tala",
+   "iso": "WST",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 518
+    }
+   ]
+  },
+  {
+   "country": "Sao Tome and Principe",
+   "currency": "Dobra",
+   "iso": "STN",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 4427
+    }
+   ]
+  },
+  {
+   "country": "Saudi Arabia",
+   "currency": "Saudi Riyal",
+   "iso": "SAR",
+   "locations": [
+    {
+     "name": "Riyadh",
+     "amount": 1368
+    },
+    {
+     "name": "Al-Khobar",
+     "amount": 1492
+    },
+    {
+     "name": "Jeddah",
+     "amount": 1691
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1311
+    }
+   ]
+  },
+  {
+   "country": "Senegal",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Dakar",
+     "amount": 147250
+    },
+    {
+     "name": "M'Bour",
+     "amount": 147250
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 99750
+    }
+   ]
+  },
+  {
+   "country": "Serbia",
+   "currency": "Dinar",
+   "iso": "RSD",
+   "locations": [
+    {
+     "name": "Belgrade",
+     "amount": 28595
+    },
+    {
+     "name": "Pristina",
+     "amount": 17195
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 14535
+    }
+   ]
+  },
+  {
+   "country": "Seychelles",
+   "currency": "SEY Rupee",
+   "iso": "SCR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 5491
+    }
+   ]
+  },
+  {
+   "country": "Sierra Leone",
+   "currency": "Leone",
+   "iso": "SLE",
+   "locations": [
+    {
+     "name": "Freetown",
+     "amount": 5415
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2138
+    }
+   ]
+  },
+  {
+   "country": "Singapore",
+   "currency": "SIN Dollar",
+   "iso": "SGD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 551
+    }
+   ]
+  },
+  {
+   "country": "Slovak Republic",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Bratislava",
+     "amount": 201
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 174
+    }
+   ]
+  },
+  {
+   "country": "Slovenia",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 241
+    }
+   ]
+  },
+  {
+   "country": "Solomon Islands",
+   "currency": "SOI Dollar",
+   "iso": "SBD",
+   "locations": [
+    {
+     "name": "Honiara",
+     "amount": 2898
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1159
+    }
+   ]
+  },
+  {
+   "country": "Somalia",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Mogadishu",
+     "amount": 180
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 80
+    }
+   ]
+  },
+  {
+   "country": "South Africa",
+   "currency": "Rand",
+   "iso": "ZAR",
+   "locations": [
+    {
+     "name": "Pretoria",
+     "amount": 2841
+    },
+    {
+     "name": "Johannesburg",
+     "amount": 3981
+    },
+    {
+     "name": "Capetown",
+     "amount": 4418
+    },
+    {
+     "name": "Durban",
+     "amount": 4095
+    },
+    {
+     "name": "East London",
+     "amount": 2689
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2052
+    }
+   ]
+  },
+  {
+   "country": "South Sudan",
+   "currency": "South Sudanese Pound",
+   "iso": "SSP",
+   "locations": [
+    {
+     "name": "Juba",
+     "amount": 523450
+    },
+    {
+     "name": "Torit",
+     "amount": 588050
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 371450
+    }
+   ]
+  },
+  {
+   "country": "Spain",
+   "currency": "Euro",
+   "iso": "EUR",
+   "locations": [
+    {
+     "name": "Madrid",
+     "amount": 321
+    },
+    {
+     "name": "Barcelona",
+     "amount": 307
+    },
+    {
+     "name": "Valencia",
+     "amount": 272
+    },
+    {
+     "name": "Canary Islands, Las Palmas",
+     "amount": 215
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 236
+    }
+   ]
+  },
+  {
+   "country": "Sri Lanka",
+   "currency": "S.L.Rupee",
+   "iso": "LKR",
+   "locations": [
+    {
+     "name": "Colombo",
+     "amount": 54150
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 28785
+    }
+   ]
+  },
+  {
+   "country": "Sudan",
+   "currency": "Sudanese Pound",
+   "iso": "SDG",
+   "locations": [
+    {
+     "name": "Khartoum",
+     "amount": 392350
+    },
+    {
+     "name": "Port Sudan",
+     "amount": 422750
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 235600
+    }
+   ]
+  },
+  {
+   "country": "Suriname",
+   "currency": "Surinamese Dollar",
+   "iso": "SRD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 6783
+    }
+   ]
+  },
+  {
+   "country": "Sweden",
+   "currency": "Swedish Krona",
+   "iso": "SEK",
+   "locations": [
+    {
+     "name": "Stockholm",
+     "amount": 3800
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2869
+    }
+   ]
+  },
+  {
+   "country": "Switzerland",
+   "currency": "Swiss Franc",
+   "iso": "CHF",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 354
+    }
+   ]
+  },
+  {
+   "country": "Syrian Arab, Rep.",
+   "currency": "Syrian Pound",
+   "iso": "SYP",
+   "locations": [
+    {
+     "name": "Damascus",
+     "amount": 2914600
+    },
+    {
+     "name": "Lattakia",
+     "amount": 2321800
+    },
+    {
+     "name": "Homs",
+     "amount": 2013050
+    },
+    {
+     "name": "Aleppo",
+     "amount": 1926600
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1642550
+    }
+   ]
+  },
+  {
+   "country": "Tajikistan",
+   "currency": "Tajik Somoni",
+   "iso": "TJS",
+   "locations": [
+    {
+     "name": "Dushanbe",
+     "amount": 1796
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 608
+    }
+   ]
+  },
+  {
+   "country": "Tanzania, United Republic of",
+   "currency": "Shilling",
+   "iso": "TZS",
+   "locations": [
+    {
+     "name": "Dar es Salaam",
+     "amount": 533900
+    },
+    {
+     "name": "Mwanza",
+     "amount": 451250
+    },
+    {
+     "name": "Zanzibar, Stonetown",
+     "amount": 432250
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 291650
+    }
+   ]
+  },
+  {
+   "country": "Thailand",
+   "currency": "Thai Baht",
+   "iso": "THB",
+   "locations": [
+    {
+     "name": "Bangkok",
+     "amount": 8740
+    },
+    {
+     "name": "Cha Am",
+     "amount": 4988
+    },
+    {
+     "name": "Chiang Mai",
+     "amount": 5482
+    },
+    {
+     "name": "Hua Hin",
+     "amount": 7467
+    },
+    {
+     "name": "Pattaya",
+     "amount": 5311
+    },
+    {
+     "name": "Phuket",
+     "amount": 11020
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 3183
+    }
+   ]
+  },
+  {
+   "country": "Timor-Leste",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Dili",
+     "amount": 119
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 71
+    }
+   ]
+  },
+  {
+   "country": "Togo",
+   "currency": "CFA Franc(XOF)",
+   "iso": "XOF",
+   "locations": [
+    {
+     "name": "Lome",
+     "amount": 134900
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 57380
+    }
+   ]
+  },
+  {
+   "country": "Tokelau",
+   "currency": "NZE Dollar",
+   "iso": "NZD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 131
+    }
+   ]
+  },
+  {
+   "country": "Tonga",
+   "currency": "Pa’ anga",
+   "iso": "TOP",
+   "locations": [
+    {
+     "name": "Nuku'Alofa",
+     "amount": 912
+    },
+    {
+     "name": "Vava'u",
+     "amount": 627
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 437
+    }
+   ]
+  },
+  {
+   "country": "Trinidad and Tobago",
+   "currency": "T.T. Dollar",
+   "iso": "TTD",
+   "locations": [
+    {
+     "name": "Trinidad",
+     "amount": 2157
+    },
+    {
+     "name": "Tobago (16 Dec. – 14 Apr.)",
+     "amount": 2280
+    },
+    {
+     "name": "Tobago (15 Apr. – 15 Dec.)",
+     "amount": 2128
+    }
+   ]
+  },
+  {
+   "country": "Tunisia",
+   "currency": "Tunisian Dinar",
+   "iso": "TND",
+   "locations": [
+    {
+     "name": "Tunis",
+     "amount": 599
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 386
+    }
+   ]
+  },
+  {
+   "country": "Turkey",
+   "currency": "new Turkish Lira",
+   "iso": "TRY",
+   "locations": [
+    {
+     "name": "Ankara",
+     "amount": 10545
+    },
+    {
+     "name": "Antalya",
+     "amount": 8360
+    },
+    {
+     "name": "Istanbul (Constantinoupoli)",
+     "amount": 12825
+    },
+    {
+     "name": "Izmir (Smyrne)",
+     "amount": 8664
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 5605
+    }
+   ]
+  },
+  {
+   "country": "Turkmenistan",
+   "currency": "new Manat",
+   "iso": "TMT",
+   "locations": [
+    {
+     "name": "Ashgabat",
+     "amount": 1045
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 627
+    }
+   ]
+  },
+  {
+   "country": "Turks and Caicos Island",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Grand Turk",
+     "amount": 401
+    },
+    {
+     "name": "Providenciales",
+     "amount": 618
+    }
+   ]
+  },
+  {
+   "country": "Tuvalu",
+   "currency": "AUL Dollar",
+   "iso": "AUD",
+   "locations": [
+    {
+     "name": "All areas",
+     "amount": 287
+    }
+   ]
+  },
+  {
+   "country": "Uganda",
+   "currency": "Uganda Shilling",
+   "iso": "UGX",
+   "locations": [
+    {
+     "name": "Kampala",
+     "amount": 881600
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 322050
+    }
+   ]
+  },
+  {
+   "country": "Ukraine",
+   "currency": "Hryvnia",
+   "iso": "UAH",
+   "locations": [
+    {
+     "name": "Kyiv",
+     "amount": 7106
+    },
+    {
+     "name": "Lviv",
+     "amount": 6261
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 4513
+    }
+   ]
+  },
+  {
+   "country": "United Arab Emirates",
+   "currency": "U.A.E. Dirham",
+   "iso": "AED",
+   "locations": [
+    {
+     "name": "Abu Dhabi",
+     "amount": 1532
+    },
+    {
+     "name": "Dubai",
+     "amount": 1688
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1188
+    }
+   ]
+  },
+  {
+   "country": "United Kingdom",
+   "currency": "Pound Sterling",
+   "iso": "GBP",
+   "locations": [
+    {
+     "name": "London",
+     "amount": 358
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 228
+    }
+   ]
+  },
+  {
+   "country": "United States of America",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Washington D.C.",
+     "amount": 383
+    },
+    {
+     "name": "Boston",
+     "amount": 375
+    },
+    {
+     "name": "New York",
+     "amount": 518
+    },
+    {
+     "name": "San Francisco",
+     "amount": 418
+    },
+    {
+     "name": "Philadelphia",
+     "amount": 314
+    },
+    {
+     "name": "Chicago",
+     "amount": 322
+    },
+    {
+     "name": "Los Angeles",
+     "amount": 353
+    },
+    {
+     "name": "Miami",
+     "amount": 310
+    },
+    {
+     "name": "Honolulu",
+     "amount": 366
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 304
+    }
+   ]
+  },
+  {
+   "country": "US Virgin Islands",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "All areas (15 Dec. – 30 Apr.)",
+     "amount": 504
+    },
+    {
+     "name": "All areas (1 May – 14 Dec.)",
+     "amount": 362
+    }
+   ]
+  },
+  {
+   "country": "Uruguay",
+   "currency": "Peso Uruguayo",
+   "iso": "UYU",
+   "locations": [
+    {
+     "name": "Montevideo",
+     "amount": 9500
+    },
+    {
+     "name": "Punta del Este (Dec – March)",
+     "amount": 13965
+    },
+    {
+     "name": "Punta del Este (Apr. – Nov.)",
+     "amount": 8683
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 4693
+    }
+   ]
+  },
+  {
+   "country": "Uzbekistan",
+   "currency": "Sum",
+   "iso": "UZS",
+   "locations": [
+    {
+     "name": "Tashkent",
+     "amount": 2112800
+    },
+    {
+     "name": "Samarkhand",
+     "amount": 1683400
+    },
+    {
+     "name": "Bukhara",
+     "amount": 1400300
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 872100
+    }
+   ]
+  },
+  {
+   "country": "Vanuatu",
+   "currency": "Vatu",
+   "iso": "VUV",
+   "locations": [
+    {
+     "name": "Port Vila",
+     "amount": 30875
+    },
+    {
+     "name": "Santos",
+     "amount": 25840
+    },
+    {
+     "name": "Tanna Island",
+     "amount": 38665
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 7648
+    }
+   ]
+  },
+  {
+   "country": "Venezuela",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Caracas",
+     "amount": 270
+    },
+    {
+     "name": "Maracaibo",
+     "amount": 121
+    },
+    {
+     "name": "Maracay and Valencia",
+     "amount": 146
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 95
+    }
+   ]
+  },
+  {
+   "country": "Vietnam",
+   "currency": "Dong",
+   "iso": "VND",
+   "locations": [
+    {
+     "name": "Hanoi",
+     "amount": 3977650
+    },
+    {
+     "name": "Ho Chi Minh City",
+     "amount": 3691700
+    },
+    {
+     "name": "Hai Phong City, Do Son",
+     "amount": 2596350
+    },
+    {
+     "name": "Da Nang City, Nha Trang",
+     "amount": 3287000
+    },
+    {
+     "name": "Hue City",
+     "amount": 2262900
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 1786000
+    }
+   ]
+  },
+  {
+   "country": "West Bank and Gaza Strip",
+   "currency": "Shekel",
+   "iso": "ILS",
+   "locations": [
+    {
+     "name": "Jericho Area",
+     "amount": 789
+    },
+    {
+     "name": "The Gaza Strip",
+     "amount": 589
+    },
+    {
+     "name": "Elsewhere in the West Bank",
+     "amount": 656
+    }
+   ]
+  },
+  {
+   "country": "Yemen, Republic of",
+   "currency": "Yemeni Rial",
+   "iso": "YER",
+   "locations": [
+    {
+     "name": "Sana'a",
+     "amount": 139650
+    },
+    {
+     "name": "Mokha",
+     "amount": 178600
+    },
+    {
+     "name": "Aden",
+     "amount": 124450
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 50350
+    }
+   ]
+  },
+  {
+   "country": "Zambia",
+   "currency": "Kwacha (New)",
+   "iso": "ZMW",
+   "locations": [
+    {
+     "name": "Lusaka",
+     "amount": 8455
+    },
+    {
+     "name": "Kitwe",
+     "amount": 4522
+    },
+    {
+     "name": "Livingstone",
+     "amount": 5776
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 3354
+    }
+   ]
+  },
+  {
+   "country": "Zimbabwe",
+   "currency": "US Dollar",
+   "iso": "USD",
+   "locations": [
+    {
+     "name": "Harare",
+     "amount": 245
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 119
+    }
+   ]
+  }
+ ]
+}
