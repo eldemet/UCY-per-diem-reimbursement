@@ -1,7 +1,7 @@
-// Rate schedules: the bundled Cyprus MoF circular plus any schedules imported by the user.
+// Rate schedules: the bundled Cyprus MoF circulars plus any schedules imported by the user.
 import { getSchedules, putSchedule } from './db.js';
 
-const BUNDLED = ['data/rates-2025-26.json'];
+const BUNDLED = ['data/rates-2026-27.json', 'data/rates-2025-26.json'];
 let cache = null;
 
 export async function loadSchedules(force = false) {
@@ -14,7 +14,9 @@ export async function loadSchedules(force = false) {
     } catch { /* offline and not cached yet */ }
   }
   const user = await getSchedules();
-  cache = [...user, ...bundled].sort((a, b) => (b.validFrom || '').localeCompare(a.validFrom || ''));
+  // Newest period first; for the same period an imported schedule wins over a bundled one.
+  cache = [...user, ...bundled].sort((a, b) =>
+    (b.validFrom || '').localeCompare(a.validFrom || '') || (a.bundled ? 1 : 0) - (b.bundled ? 1 : 0));
   return cache;
 }
 
@@ -32,12 +34,18 @@ export function findCountry(schedule, country) {
   return schedule?.countries.find((c) => c.country === country) || null;
 }
 
-export function findRate(schedule, country, location) {
+export function findLocation(schedule, country, location) {
   const c = findCountry(schedule, country);
   if (!c) return null;
-  const loc = c.locations.find((l) => l.name === location) || (c.locations.length === 1 ? c.locations[0] : null);
-  if (!loc) return null;
-  return { amount: loc.amount, currency: c.currency, iso: c.iso, location: loc.name };
+  return c.locations.find((l) => l.name === location) || (c.locations.length === 1 ? c.locations[0] : null);
+}
+
+export function findRate(schedule, country, location) {
+  const c = findCountry(schedule, country);
+  const loc = findLocation(schedule, country, location);
+  if (!c || !loc) return null;
+  // A location can carry its own currency (e.g. Sint Maarten in Caribbean guilders).
+  return { amount: loc.amount, currency: loc.currency || c.currency, iso: loc.iso || c.iso, location: loc.name };
 }
 
 // ---- CSV import / export -------------------------------------------------
@@ -50,7 +58,7 @@ export function scheduleToCsv(schedule) {
   };
   const rows = [CSV_HEADER.join(',')];
   for (const c of schedule.countries) {
-    for (const l of c.locations) rows.push([c.country, l.name, c.currency, c.iso, l.amount].map(esc).join(','));
+    for (const l of c.locations) rows.push([c.country, l.name, l.currency || c.currency, l.iso || c.iso, l.amount].map(esc).join(','));
   }
   return rows.join('\n');
 }
@@ -58,6 +66,7 @@ export function scheduleToCsv(schedule) {
 export function parseCsv(text) {
   const rows = [];
   let row = [], field = '', q = false;
+  const sep = detectSeparator(text);
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     if (q) {
@@ -65,7 +74,7 @@ export function parseCsv(text) {
       else if (ch === '"') q = false;
       else field += ch;
     } else if (ch === '"') q = true;
-    else if (ch === ',') { row.push(field); field = ''; }
+    else if (ch === sep) { row.push(field); field = ''; }
     else if (ch === '\n' || ch === '\r') {
       if (ch === '\r' && text[i + 1] === '\n') i++;
       row.push(field); rows.push(row); row = []; field = '';
@@ -75,26 +84,76 @@ export function parseCsv(text) {
   return rows.filter((r) => r.some((c) => c.trim() !== ''));
 }
 
-export async function importScheduleCsv(text, meta) {
+function detectSeparator(text) {
+  const first = text.split(/\r?\n/, 1)[0] || '';
+  const count = (ch) => first.split(ch).length - 1;
+  return count(';') > count(',') ? ';' : count('\t') > count(',') ? '\t' : ',';
+}
+
+/** "01/03/2026" or "2026-03-01" -> "2026-03-01" */
+function toIsoDate(s) {
+  s = String(s || '').trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
+  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  return '';
+}
+
+/** Title-case an upper-case country name the way the bundled tables spell it. */
+export function countryName(raw, known = []) {
+  const s = String(raw || '').trim().replace(/\s+/g, ' ');
+  const hit = known.find((k) => k.toLowerCase() === s.toLowerCase());
+  if (hit) return hit;
+  if (s !== s.toUpperCase()) return s;
+  return s.toLowerCase().replace(/(^|[^a-z'’])([a-z])/g, (m, p, c) => p + c.toUpperCase())
+    .replace(/\b(Of|And|The)\b/g, (w) => w.toLowerCase()).replace(/^./, (c) => c.toUpperCase());
+}
+
+const LOCATION_ALIASES = { 'all towns': 'All areas', 'all areas': 'All areas', 'all': 'All areas' };
+
+/**
+ * Import a rate table from CSV. Accepts this app's export
+ * (Country, Location, Currency, ISO, Amount) and the government open-data format
+ * from data.gov.cy (COUNTRY, TOWN, DATE_FROM, DATE_TO, AMOUNT, CURRENCY, CURRENCY CODE).
+ * Validity dates come from the form or, if left empty, from the CSV.
+ */
+export async function importScheduleCsv(text, meta, knownCountries = []) {
   const rows = parseCsv(text.replace(/^﻿/, ''));
-  const head = rows.shift()?.map((h) => h.trim().toLowerCase());
-  const col = (name) => head.indexOf(name);
-  const ic = col('country'), il = col('location'), icur = col('currency'), iiso = col('iso'), ia = col('amount');
-  if (ic < 0 || il < 0 || ia < 0) throw new Error('The CSV needs the columns Country, Location, Currency, ISO, Amount.');
+  const head = rows.shift()?.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, '_'));
+  const col = (...names) => names.map((n) => head.indexOf(n)).find((i) => i >= 0) ?? -1;
+  const ic = col('country'), il = col('location', 'town', 'city'), icur = col('currency'),
+    iiso = col('iso', 'currency_code', 'code'), ia = col('amount', 'rate'),
+    ifrom = col('date_from', 'valid_from', 'from'), ito = col('date_to', 'valid_to', 'to');
+  if (ic < 0 || ia < 0) throw new Error('The CSV needs at least the columns Country and Amount (plus Location/Town, Currency and ISO/Currency code).');
+
   const map = new Map();
+  let validFrom = meta.validFrom || '', validTo = meta.validTo || '';
   rows.forEach((r, n) => {
-    const amount = Number(String(r[ia]).replace(/[,\s]/g, ''));
-    if (!r[ic] || !Number.isFinite(amount)) throw new Error(`Row ${n + 2}: country or amount is missing.`);
-    const key = r[ic].trim();
-    if (!map.has(key)) map.set(key, { country: key, currency: (r[icur] || '').trim(), iso: (r[iiso] || '').trim().toUpperCase(), locations: [] });
-    map.get(key).locations.push({ name: (r[il] || 'All areas').trim(), amount });
+    const amount = Number(String(r[ia] ?? '').replace(/[,\s]/g, ''));
+    if (!r[ic]?.trim() || !Number.isFinite(amount) || String(r[ia] ?? '').trim() === '') {
+      throw new Error(`Row ${n + 2}: country or amount is missing.`);
+    }
+    const name = countryName(r[ic], knownCountries);
+    const currency = icur >= 0 ? (r[icur] || '').trim() : '';
+    const iso = iiso >= 0 ? (r[iiso] || '').trim().toUpperCase() : '';
+    if (!map.has(name)) map.set(name, { country: name, currency, iso, locations: [] });
+    const c = map.get(name);
+    const rawLoc = il >= 0 ? (r[il] || '').trim() : '';
+    const loc = { name: LOCATION_ALIASES[rawLoc.toLowerCase()] || rawLoc || 'All areas', amount };
+    if (iso && iso !== c.iso) { loc.currency = currency; loc.iso = iso; }
+    c.locations.push(loc);
+    if (!meta.validFrom && ifrom >= 0) { const d = toIsoDate(r[ifrom]); if (d && (!validFrom || d < validFrom)) validFrom = d; }
+    if (!meta.validTo && ito >= 0) { const d = toIsoDate(r[ito]); if (d && d > validTo) validTo = d; }
   });
+  if (!validFrom || !validTo) throw new Error('Enter the validity dates: the CSV does not include them.');
+  if (validFrom > validTo) throw new Error('“Valid from” must be before “Valid to”.');
   const schedule = {
     id: 'user-' + Date.now(),
-    title: meta.title || 'Imported rate schedule',
+    title: meta.title || `Imported rates ${validFrom.slice(0, 4)}–${validTo.slice(2, 4)}`,
     source: meta.source || 'Imported CSV',
-    validFrom: meta.validFrom,
-    validTo: meta.validTo,
+    validFrom,
+    validTo,
     countries: [...map.values()],
     importedAt: new Date().toISOString(),
   };

@@ -58,7 +58,7 @@ export function segmentRate(seg, schedules, date) {
   const c = findCountry(schedule, seg.country);
   let rate = found;
   if (seg.customRate !== null && seg.customRate !== '' && seg.customRate !== undefined && Number(seg.customRate) > 0) {
-    rate = { amount: Number(seg.customRate), currency: c?.currency || found?.currency || '', iso: c?.iso || found?.iso || '', location: seg.location, custom: true };
+    rate = { amount: Number(seg.customRate), currency: found?.currency || c?.currency || '', iso: found?.iso || c?.iso || '', location: seg.location, custom: true };
   }
   return { rate, schedule, outOfRange };
 }

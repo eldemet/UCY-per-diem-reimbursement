@@ -27,7 +27,8 @@ def run(path):
             if (crop<128).sum()<30: cells.append(''); continue
             crop = cv2.copyMakeBorder(crop,20,20,20,20,cv2.BORDER_CONSTANT,value=255)
             fn='/tmp/cell_%d.png'%os.getpid(); cv2.imwrite(fn,crop)
-            t = subprocess.run(['tesseract',fn,'-','--psm','7'],capture_output=True,text=True).stdout.strip()
+            psm = '7' if (r1-r0) < 80 else '6'
+            t = ' '.join(subprocess.run(['tesseract',fn,'-','--psm',psm],capture_output=True,text=True).stdout.split())
             cells.append(t)
         res.append({'y':int(r0),'cells':cells})
     return {'rows':len(rows),'cols':[int(c) for c in cols],'data':res}

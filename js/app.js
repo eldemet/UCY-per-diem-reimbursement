@@ -8,7 +8,7 @@ import { summaryHtml } from './summary.js';
 import { exportZip, readZip, storeImport, conflicts, download } from './zip.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.1.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -273,6 +273,7 @@ function mountSegments(container, ctx) {
       <div class="grid grid-4">
         <label class="field"><span>Country</span><select data-k="country">${countryOptions(schedule, seg.country)}</select></label>
         <label class="field"><span>City / area</span><select data-k="location" ${locs.length ? '' : 'disabled'}>
+          ${locs.length > 1 && !locs.some((l) => l.name === seg.location) ? `<option value="" selected>${seg.location ? `Choose again (was ${esc(seg.location)})` : 'Choose city / area…'}</option>` : ''}
           ${locs.map((l) => `<option ${l.name === seg.location ? 'selected' : ''}>${esc(l.name)}</option>`).join('')}</select></label>
         <label class="field"><span>Nights</span><input type="number" inputmode="numeric" min="0" step="1" data-k="nights" value="${esc(seg.nights)}"></label>
         <label class="field"><span>Reduction %</span><input type="number" inputmode="decimal" min="0" max="100" step="1" data-k="reductionPct" value="${esc(seg.reductionPct || 0)}"></label>
@@ -285,7 +286,7 @@ function mountSegments(container, ctx) {
       ${rate ? `
       <div class="seg-rate">
         <p>Daily rate <b data-cell="rate">${money(rate.amount)} ${esc(curName)}</b>
-          ${rate.custom ? '<span class="tag">entered by hand</span>' : `<span class="muted">from ${esc(schedule?.title?.replace(/^Cyprus Ministry of Finance – /, 'MoF ') || 'schedule')}, valid ${fmtDate(schedule?.validFrom)} to ${fmtDate(schedule?.validTo)}</span>`}</p>
+          <span class="tag ${rate.custom ? '' : 'hidden'}" data-cell="customTag">entered by hand</span><span class="muted ${rate.custom ? 'hidden' : ''}" data-cell="schedNote">from ${esc(schedule?.source?.replace(/\s*\(.*\)$/, '') || schedule?.title || 'schedule')}, valid ${fmtDate(schedule?.validFrom)} to ${fmtDate(schedule?.validTo)}</span></p>
         <details class="override" ${seg.customRate ? 'open' : ''}>
           <summary>Use a different daily rate</summary>
           <label class="field field-inline"><span>Daily rate in ${esc(iso || curName)}</span><input type="number" inputmode="decimal" min="0" step="0.01" data-k="customRate" value="${esc(seg.customRate ?? '')}" placeholder="${esc(country?.locations.find((l) => l.name === seg.location)?.amount ?? '')}"></label>
@@ -355,6 +356,8 @@ function mountSegments(container, ctx) {
       card.querySelector('[data-cell="claimedEur"]').textContent = money(calc.claimedEur);
       const rc = card.querySelector('[data-cell="rate"]');
       if (rc) rc.textContent = `${money(rate.amount)} ${rate.currency}`;
+      card.querySelector('[data-cell="customTag"]')?.classList.toggle('hidden', !rate.custom);
+      card.querySelector('[data-cell="schedNote"]')?.classList.toggle('hidden', !!rate.custom);
     });
     container.querySelector('[data-cell="totals"]').innerHTML = totalsHtml(res);
   }
@@ -848,11 +851,11 @@ async function renderSettings() {
         </li>`).join('')}</ul>
       <details class="import-sched">
         <summary>Import a new schedule</summary>
-        <p class="muted">When a new circular is published, download the CSV above, update the amounts (columns Country, Location, Currency, ISO, Amount), and import it with its validity dates.</p>
+        <p class="muted">When a new circular is published, download its CSV from the government open-data portal (data.gov.cy, “Πίνακας Επιδόματος Συντήρησης Εξωτερικού”) and import it here as it is: the dates are read from the file. You can also edit a CSV downloaded above and import it with its validity dates.</p>
         <form id="schedForm" class="grid grid-2">
-          <label class="field span-2"><span>Name</span><input name="title" required placeholder="e.g. MoF rates 2026–27"></label>
-          <label class="field"><span>Valid from</span><input type="date" name="validFrom" required></label>
-          <label class="field"><span>Valid to</span><input type="date" name="validTo" required></label>
+          <label class="field span-2"><span>Name</span><input name="title" placeholder="e.g. MoF rates 2027–28"></label>
+          <label class="field"><span>Valid from</span><input type="date" name="validFrom"></label>
+          <label class="field"><span>Valid to</span><input type="date" name="validTo"></label>
           <label class="field span-2"><span>CSV file</span><input type="file" name="csv" accept=".csv,text/csv" required></label>
           <div class="span-2"><button class="btn btn-primary" type="submit">${icon('upload')} Import schedule</button></div>
         </form>
@@ -905,10 +908,10 @@ async function renderSettings() {
   $('#schedForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    if (fd.get('validFrom') > fd.get('validTo')) return toast('“Valid from” must be before “Valid to”.', { error: true });
     try {
       const text = await fd.get('csv').text();
-      const s = await importScheduleCsv(text, { title: fd.get('title'), validFrom: fd.get('validFrom'), validTo: fd.get('validTo') });
+      const known = [...new Set(state.schedules.flatMap((x) => x.countries.map((c) => c.country)))];
+      const s = await importScheduleCsv(text, { title: fd.get('title'), validFrom: fd.get('validFrom'), validTo: fd.get('validTo') }, known);
       state.schedules = await loadSchedules(true);
       toast(`Imported ${s.title} with ${s.countries.length} countries`);
       renderSettings();

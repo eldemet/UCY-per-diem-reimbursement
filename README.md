@@ -2,7 +2,11 @@
 
 A small offline web app (PWA) for travel claims:
 
-- **Per diem calculator.** It is built on the Cyprus Ministry of Finance schedule of daily subsistence allowance rates (circular 1769, valid 1 Mar 2025 to 28 Feb 2026). The schedule covers 207 countries and 555 cities or areas, and the rates are built into the app.
+- **Per diem calculator.** It is built on the Cyprus Ministry of Finance schedules of daily subsistence allowance rates abroad, which are built into the app:
+  - circular 1786, valid 1 Mar 2026 to 28 Feb 2027 (207 countries, 560 cities or areas)
+  - circular 1769, valid 1 Mar 2025 to 28 Feb 2026 (207 countries, 555 cities or areas)
+
+  Each trip uses the schedule valid on its departure date.
 - **Reimbursement requests.** For each trip you record the dates and attach the documents (PDF or photo) under these items:
   - parking tickets and bank receipt
   - ticket bookings
@@ -36,7 +40,7 @@ The calculation is unchanged: `daily rate × (1 − reduction) × share × days`
    git push -u origin main
    ```
 3. In the repository, open **Settings → Pages** and set **Source: GitHub Actions**.
-4. The workflow in `.github/workflows/pages.yml` runs the tests and publishes the site. The address appears in the Actions run and under Settings → Pages, typically `https://<you>.github.io/perdiem-pwa/`.
+4. Every push to `main` runs `.github/workflows/pages.yml`, which runs the tests and publishes the site. The address appears in the Actions run and under Settings → Pages, typically `https://<you>.github.io/perdiem-pwa/`.
 5. Open that address on your phone or laptop and use **Install** (Chrome/Edge) or **Share → Add to Home Screen** (Safari) to install it as an app. After the first visit it works offline.
 
 To try it locally: `python3 -m http.server 8000` in this folder, then open http://localhost:8000.
@@ -49,13 +53,15 @@ To try it locally: `python3 -m http.server 8000` in this folder, then open http:
 
 ## Updating the rates
 
-The bundled schedule expired on 28 Feb 2026. When the new circular is published:
+The Public Administration and Personnel Department publishes a new circular every February, valid from 1 March. When the 2027–28 one comes out:
 
-1. In **Settings → Rate schedules**, download the current schedule as CSV.
-2. Update the amounts (columns `Country, Location, Currency, ISO, Amount`).
-3. Import it with its validity dates. Trips departing in that period use it automatically.
+1. Download its CSV from the government open-data portal: data.gov.cy, dataset “Πίνακας Επιδόματος Συντήρησης Εξωτερικού”.
+2. In **Settings → Rate schedules → Import a new schedule**, choose the file. The app reads the official columns (`COUNTRY, TOWN, DATE_FROM, DATE_TO, AMOUNT, CURRENCY, CURRENCY CODE`) and the validity dates directly.
+3. Trips departing in that period use it automatically. An imported schedule takes precedence over a bundled one for the same period.
 
-To bundle a schedule into the app instead, add the JSON to `data/`, list it in `js/rates.js` (`BUNDLED`) and `sw.js` (`SHELL`), and bump `VERSION` in `sw.js`. `tools/` contains the OCR scripts used to extract the 2025–26 table from the scanned PDF (Tesseract + OpenCV); they will need small adjustments for a new layout.
+You can also download any schedule from Settings as CSV (`Country, Location, Currency, ISO, Amount`), edit it and import it with validity dates.
+
+To bundle a schedule into the app instead, add the JSON to `data/`, list it in `js/rates.js` (`BUNDLED`) and `sw.js` (`SHELL`), and bump `VERSION` in `sw.js`. `tools/` has the OCR pipeline used for the scanned circulars (see `tools/README.md`).
 
 ## Files
 
