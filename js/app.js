@@ -6,11 +6,11 @@ import { CATEGORIES, CAT, missingSlots, slotCount, INBOX, typeOptions, typeLabel
 import { analyze, thumbnailOnly } from './suggest.js';
 import { classify, suggestTripFromDocs } from './classify.js';
 import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug } from './trip.js';
-import { summaryHtml } from './summary.js';
+import { summaryHtml, setSummaryLogos } from './summary.js';
 import { exportZip, readZip, storeImport, conflicts, download } from './zip.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.3.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,11 +34,25 @@ async function init() {
     main.innerHTML = `<div class="page"><h1>Storage is not available</h1><p>${esc(e.message)}. Private browsing modes can block it; open the app in a normal window.</p></div>`;
     return;
   }
+  loadSummaryLogos();
   window.addEventListener('hashchange', route);
   $('#importInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importZipFlow(f); });
   window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); state.installPrompt = e; });
   registerSW();
   route();
+}
+
+async function loadSummaryLogos() {
+  const toDataUrl = async (url) => {
+    try {
+      const blob = await (await fetch(url)).blob();
+      return await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(blob); });
+    } catch { return null; }
+  };
+  setSummaryLogos([
+    { src: await toDataUrl('icons/brand/ucy.png'), alt: 'University of Cyprus' },
+    { src: await toDataUrl('icons/brand/kios.png'), alt: 'KIOS Research and Innovation Center of Excellence' },
+  ]);
 }
 
 function route() {
@@ -543,7 +557,7 @@ async function renderTrip(id) {
 
     <section class="block" aria-labelledby="h-docs">
       <h2 id="h-docs">Expenses and checklist</h2>
-      <p class="muted">Sorted documents appear under each item; open one to edit its date, amount or description. Amounts paid fill in from the bank receipts (or invoices). Tick “Not needed” for anything that does not apply to this trip.</p>
+      <p class="muted">Sorted documents appear under each item; open one to edit its details. The amount paid for each item fills in from its bank receipts. Tick “Not needed” for anything that does not apply to this trip.</p>
       <div id="docs"></div>
     </section>
 
@@ -623,6 +637,9 @@ async function renderTrip(id) {
   const fileById = (id) => files.find((f) => f.id === id);
   const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
   const byName = (a, b) => collator.compare(a.name, b.name);
+  /** date, amount (bank receipts only) and description, for the one-line summary of a filed document */
+  const docMetaLine = (f, isBank = f.slot === 'bank') => [f.date ? fmtDate(f.date) : '',
+    isBank && Number(f.amount) > 0 ? `${money(Number(f.amount))} ${f.currency || 'EUR'}` : '', f.desc || ''].filter(Boolean);
 
   function currencyOptions(selected) {
     const list = [...new Set([selected || 'EUR', ...COMMON_CURRENCIES])];
@@ -643,20 +660,20 @@ async function renderTrip(id) {
       else if (sug?.hasText) hint = 'Could not tell what this is. Choose the type.';
       else hint = 'No readable text (photo or scan). Choose the type.';
     }
-    const metaLine = [f.date ? fmtDate(f.date) : '', Number(f.amount) > 0 ? `${money(Number(f.amount))} ${f.currency || 'EUR'}` : '', f.desc || '']
-      .filter(Boolean).map(esc).join(', ');
+    const isBank = sel.endsWith(':bank');
+    const metaLine = docMetaLine(f, isBank).map(esc).join(', ');
     return `<li class="doc ${inInbox ? 'doc-inbox' : ''} ${f.pending ? 'is-pending' : ''}" data-file="${f.id}">
       <button class="file-thumb" data-act="view" aria-label="View ${esc(f.name)}">${thumb}<span class="ext">${esc((f.name.split('.').pop() || '').slice(0, 4))}</span></button>
       <div class="doc-main">
         <div class="doc-name"><span class="file-name">${esc(f.name)}</span><span class="muted">${fmtSize(f.size || 0)}</span></div>
         ${inInbox ? `<p class="doc-hint ${suggested ? 'has-suggestion' : ''}">${hint}</p>`
-          : `<button class="doc-meta" data-act="toggle" aria-expanded="false">${f.pending ? 'Reading the document…' : metaLine || 'Add date, amount and description'}</button>`}
+          : `<button class="doc-meta" data-act="toggle" aria-expanded="false">${f.pending ? 'Reading the document…' : metaLine || (isBank ? 'Add date, amount and description' : 'Add date and description')}</button>`}
         <fieldset class="doc-fields ${inInbox ? '' : 'hidden'}" ${f.pending ? 'disabled' : ''}>
           <label class="field field-type"><span>Type</span><select data-m="type">
             ${inInbox ? `<option value="">Choose type…</option>` : ''}${typeOptions(sel)}</select></label>
           <label class="field"><span>Date</span><input type="date" data-m="date" value="${esc(f.date || '')}"></label>
-          <label class="field"><span>Amount</span><input type="number" inputmode="decimal" min="0" step="0.01" data-m="amount" value="${f.amount ?? ''}"></label>
-          <label class="field"><span>Currency</span><select data-m="currency">${currencyOptions(f.currency)}</select></label>
+          <label class="field amt-field ${isBank ? '' : 'hidden'}"><span>Amount paid</span><input type="number" inputmode="decimal" min="0" step="0.01" data-m="amount" value="${f.amount ?? ''}"></label>
+          <label class="field amt-field ${isBank ? '' : 'hidden'}"><span>Currency</span><select data-m="currency">${currencyOptions(f.currency)}</select></label>
           <label class="field field-desc"><span>Description</span><input data-m="desc" value="${esc(f.desc || '')}" placeholder="e.g. Hotel Amigo, 3 nights"></label>
         </fieldset>
       </div>
@@ -820,8 +837,9 @@ async function renderTrip(id) {
         const sg = res.suggestion;
         const patch = {
           pending: false, suggestion: sg, thumb: res.thumb || rec.thumb || null,
-          date: rec.date || sg.date || '', amount: rec.amount ?? sg.amount ?? null,
-          currency: rec.currency || sg.currency || '', desc: rec.desc || sg.desc || '',
+          date: rec.date || sg.date || '', desc: rec.desc || sg.desc || '',
+          ...((rec.category === INBOX ? sg.slot : rec.slot) === 'bank'
+            ? { amount: rec.amount ?? sg.amount ?? null, currency: rec.currency || sg.currency || '' } : {}),
         };
         const meta = await db.updateFile(f.id, patch);
         Object.assign(f, meta, { hasThumb: !!patch.thumb });
@@ -856,16 +874,13 @@ async function renderTrip(id) {
     processPending();
   }
 
-  // --- amounts paid, worked out from the documents' amounts
+  // --- amount paid per item = total of its bank receipts
   function docsTotal(catKey) {
-    const docsIn = files.filter((f) => f.category === catKey && Number(f.amount) > 0);
-    if (!docsIn.length) return null;
-    const bank = docsIn.filter((f) => f.slot === 'bank'), inv = docsIn.filter((f) => f.slot === 'invoice');
-    const pick = bank.length ? bank : inv.length ? inv : docsIn;
-    const cur = pick[0].currency || 'EUR';
-    if (pick.some((f) => (f.currency || 'EUR') !== cur)) return null;
-    const label = CAT[catKey].slots.find((s) => s.key === pick[0].slot)?.label || 'documents';
-    return { amount: Math.round(pick.reduce((s, f) => s + Number(f.amount), 0) * 100) / 100, currency: cur, source: label.toLowerCase() };
+    const bank = files.filter((f) => f.category === catKey && f.slot === 'bank' && Number(f.amount) > 0);
+    if (!bank.length) return null;
+    const cur = bank[0].currency || 'EUR';
+    if (bank.some((f) => (f.currency || 'EUR') !== cur)) return null;
+    return { amount: Math.round(bank.reduce((s, f) => s + Number(f.amount), 0) * 100) / 100, currency: cur, source: bank.length > 1 ? 'bank receipts' : 'bank receipt' };
   }
 
   async function applyTotal(catKey, cand, auto) {
@@ -916,8 +931,7 @@ async function renderTrip(id) {
       await syncExpenses();
       const metaBtn = main.querySelector(`li[data-file="${id}"] .doc-meta`);
       if (metaBtn) {
-        metaBtn.textContent = [f.date ? fmtDate(f.date) : '', Number(f.amount) > 0 ? `${money(Number(f.amount))} ${f.currency || 'EUR'}` : '', f.desc || '']
-          .filter(Boolean).join(', ') || 'Add date, amount and description';
+        metaBtn.textContent = docMetaLine(f).join(', ') || (f.slot === 'bank' ? 'Add date, amount and description' : 'Add date and description');
       }
       if (f.category !== INBOX) renderExpHints();
       refresh();
@@ -939,7 +953,14 @@ async function renderTrip(id) {
     if (li && el.dataset.m === 'type') {
       const id = li.dataset.file, f = fileById(id);
       if (f.category === INBOX) {
-        Object.assign(f, await db.updateFile(id, { choice: el.value || null }));
+        const bankNow = el.value.endsWith(':bank');
+        const patch = { choice: el.value || null };
+        if (bankNow && (f.amount === null || f.amount === undefined || f.amount === '') && f.suggestion?.amount) {
+          Object.assign(patch, { amount: f.suggestion.amount, currency: f.currency || f.suggestion.currency || '' });
+        }
+        Object.assign(f, await db.updateFile(id, patch));
+        li.querySelectorAll('.amt-field').forEach((x) => x.classList.toggle('hidden', !bankNow));
+        if (patch.amount) li.querySelector('[data-m="amount"]').value = patch.amount;
         li.querySelector('[data-act="file"]').disabled = !el.value;
         renderInboxHeadOnly();
       } else {

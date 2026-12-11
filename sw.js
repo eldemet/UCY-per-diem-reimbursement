@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached on install; same-origin requests are served
 // cache-first and refreshed in the background. Exchange-rate APIs go straight to the network.
-const VERSION = 'perdiem-v1.2.0';
+const VERSION = 'perdiem-v1.3.0';
 const SHELL = [
   './',
   './index.html',
@@ -33,6 +33,8 @@ const SHELL = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './icons/brand/ucy.png',
+  './icons/brand/kios.png',
 ];
 
 self.addEventListener('install', (event) => {

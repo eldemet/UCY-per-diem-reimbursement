@@ -58,7 +58,7 @@ export async function exportZip({ tripIds = null, schedules, splits }) {
       const { blob, thumb, hasThumb, ...meta } = f;
       fileMeta.push({ ...meta, path });
       docIndex.push([tripLabel(trip), CAT[f.category]?.title || 'To sort', f.category === INBOX ? '' : typeLabel(`${f.category}:${f.slot}`),
-        f.name, f.date || '', f.amount ?? '', f.amount ? (f.currency || 'EUR') : '', f.desc || '', path]);
+        f.name, f.date || '', f.slot === 'bank' ? (f.amount ?? '') : '', f.slot === 'bank' && f.amount ? (f.currency || 'EUR') : '', f.desc || '', path]);
     }
     zip.file(`${folder}summary.html`, summaryHtml(trip, files, schedules, splits));
     const r = computeTrip(trip, schedules, splits);

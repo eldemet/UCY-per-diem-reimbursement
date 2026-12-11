@@ -5,6 +5,10 @@ import { money } from './perdiem.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// Institution logos embedded in the printout (data URLs, so summary.html in a ZIP works on its own).
+let LOGOS = [];
+export function setSummaryLogos(list) { LOGOS = list.filter((l) => l?.src); }
+
 export function summaryHtml(trip, files, schedules, splits) {
   const r = computeTrip(trip, schedules, splits);
   const missing = missingSlots(trip, files);
@@ -47,7 +51,7 @@ export function summaryHtml(trip, files, schedules, splits) {
       const item = () => { const t = first ? esc(c.title) : ''; first = false; return t; };
       if (!list.length) return `<tr><td>${item()}</td><td>${esc(s.label)}</td><td colspan="4"><strong class="miss">Missing</strong></td></tr>`;
       return list.map((f, i) => `<tr><td>${item()}</td><td>${i === 0 ? esc(s.label) : ''}</td><td>${esc(f.name)}</td>
-        <td>${f.date ? fmtDate(f.date) : ''}</td><td class="n">${Number(f.amount) > 0 ? `${money(Number(f.amount))} ${esc(f.currency || 'EUR')}` : ''}</td><td>${esc(f.desc || '')}</td></tr>`).join('');
+        <td>${f.date ? fmtDate(f.date) : ''}</td><td class="n">${f.slot === 'bank' && Number(f.amount) > 0 ? `${money(Number(f.amount))} ${esc(f.currency || 'EUR')}` : ''}</td><td>${esc(f.desc || '')}</td></tr>`).join('');
     }).join('');
   }).join('');
   const unsorted = files.filter((f) => f.category === 'inbox');
@@ -67,8 +71,11 @@ export function summaryHtml(trip, files, schedules, splits) {
   .total td{font-weight:700;font-size:11.5pt;border-top:2px solid #1A1D21}
   .miss{color:#B3261E} dl{display:grid;grid-template-columns:max-content 1fr;gap:2px 14px;margin:0} dt{color:#4A525C}
   .foot{margin-top:24px;color:#4A525C;font-size:9pt}
+  .logos{display:flex;justify-content:flex-end;align-items:center;gap:18px;margin:0 0 14px;padding-bottom:12px;border-bottom:1px solid #D5D9DE}
+  .logos img{height:40px;width:auto}
   @media print{body{margin:0}}
 </style></head><body>
+${LOGOS.length ? `<div class="logos">${LOGOS.map((l) => `<img src="${l.src}" alt="${esc(l.alt)}">`).join('')}</div>` : ''}
 <h1>${esc(tripLabel(trip))}</h1>
 <p class="meta">${esc(trip.origin || '')}${trip.destCode || trip.destCity ? ' → ' + esc(trip.destCode || trip.destCity) : ''}${trip.depart ? `, ${fmtDate(trip.depart)} – ${fmtDate(trip.return)} (${tripNights(trip)} nights)` : ''}${status ? `, ${status}` : ''}</p>
 <dl>
