@@ -1,6 +1,6 @@
 // Trip model and the per-trip computation shared by the screen, the printout and the ZIP export.
 import { uid } from './db.js';
-import { calcSegment, sumSegments, nightsBetween, DEFAULT_SPLITS } from './perdiem.js';
+import { calcSegment, sumSegments, nightsBetween, DEFAULT_SPLITS, hotelReimbursement } from './perdiem.js';
 import { scheduleFor, findRate, findCountry } from './rates.js';
 import { CATEGORIES } from './categories.js';
 
@@ -95,17 +95,47 @@ export function expenseEur(exp) {
   return exp.eurRate > 0 ? amount * Number(exp.eurRate) : null;
 }
 
+/** Actual hotel cost in EUR: 0 if the hotel item is marked not needed, null if not entered yet. */
+export function hotelActual(trip) {
+  if (trip.na?.hotel) return { eur: 0, state: 'none' };
+  const exp = trip.expenses?.hotel;
+  if (!exp || exp.amount === '' || exp.amount === null || exp.amount === undefined) return { eur: null, state: 'missing' };
+  const e = expenseEur(exp);
+  return e === null ? { eur: null, state: 'no-rate', exp } : { eur: Math.round(e * 100) / 100, state: 'entered', exp };
+}
+
+const r2 = (n) => Math.round(n * 100) / 100;
+
+/**
+ * Claim = meal shares of the per diem
+ *       + hotel at actual cost, capped at the hotel share of the per diem
+ *       + other expenses at cost (parking, tickets, transfers, other).
+ */
 export function computeTrip(trip, schedules, splits) {
   const perDiem = computeSegments(trip.perDiem?.segments || [], schedules, trip.depart, splits);
-  const expenses = CATEGORIES.filter((c) => c.expense && !trip.na?.[c.key]).map((c) => {
+  const actual = hotelActual(trip);
+  const hotel = { allowanceEur: perDiem.totals.hotelAllowanceEur, actualEur: actual.eur, actualState: actual.state,
+    ...hotelReimbursement(perDiem.totals.hotelAllowanceEur, actual.eur) };
+  const expenses = CATEGORIES.filter((c) => c.expense && c.key !== 'hotel' && !trip.na?.[c.key]).map((c) => {
     const exp = trip.expenses?.[c.key];
     return { category: c, exp, eur: expenseEur(exp) };
   }).filter((e) => e.exp && e.exp.amount !== '' && e.exp.amount !== undefined && e.exp.amount !== null);
-  const expensesEur = expenses.some((e) => e.eur === null) ? null
-    : Math.round(expenses.reduce((s, e) => s + e.eur, 0) * 100) / 100;
-  const perDiemEur = perDiem.totals.claimedEur;
-  const grand = perDiemEur === null || expensesEur === null ? null : Math.round((perDiemEur + expensesEur) * 100) / 100;
-  return { perDiem, expenses, expensesEur, perDiemEur, grand };
+  const expensesEur = expenses.some((e) => e.eur === null) ? null : r2(expenses.reduce((s, e) => s + e.eur, 0));
+  const mealsEur = perDiem.totals.mealsEur;
+  const parts = [mealsEur, hotel.eur, expensesEur];
+  const grand = parts.some((p) => p === null) ? null : r2(parts.reduce((s, p) => s + p, 0));
+  return { perDiem, hotel, expenses, expensesEur, mealsEur, grand };
+}
+
+/** One-line explanation of the hotel amount. */
+export function hotelBasisText(h) {
+  return {
+    actual: 'actual cost, within the hotel allowance',
+    cap: 'capped at the hotel allowance',
+    none: 'no hotel cost',
+    'missing-cost': 'enter the hotel’s amount paid',
+    'missing-allowance': 'choose the destination under Per diem',
+  }[h.basis] || '';
 }
 
 export function slug(s) {

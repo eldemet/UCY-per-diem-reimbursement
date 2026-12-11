@@ -1,5 +1,5 @@
 // Printable claim summary. Returns a complete HTML document (used for printing and inside ZIP exports).
-import { computeTrip, fmtDate, tripLabel, STATUSES, tripNights } from './trip.js';
+import { computeTrip, fmtDate, tripLabel, STATUSES, tripNights, hotelBasisText } from './trip.js';
 import { CATEGORIES, missingSlots } from './categories.js';
 import { money } from './perdiem.js';
 
@@ -18,7 +18,7 @@ export function summaryHtml(trip, files, schedules, splits) {
     if (!rate) return `<tr><td colspan="7">${esc(seg.country || 'No destination')} – no rate selected</td></tr>`;
     const comps = calc.components.map((c) => `
       <tr class="${c.included ? '' : 'excluded'}">
-        <td>${esc(c.label)}${c.included ? '' : ' (not claimed)'}</td>
+        <td>${esc(c.label)}${c.cap ? ' (maximum)' : c.included ? '' : ' (not claimed)'}</td>
         <td class="n">${Math.round(c.share * 100)}%</td>
         <td class="n">${money(c.perDay)}</td>
         <td class="n">${c.days}</td>
@@ -34,9 +34,11 @@ export function summaryHtml(trip, files, schedules, splits) {
       </th></tr>
       <tr class="head"><td>Component</td><td class="n">Share</td><td class="n">Per day</td><td class="n">Days</td><td class="n">Total (${esc(rate.iso || rate.currency)})</td><td class="n">EUR</td></tr>
       ${comps}
-      <tr class="sub"><td colspan="4">Claimed for this stay</td><td class="n">${money(calc.claimed)}</td><td class="n">${money(calc.claimedEur)}</td></tr>`;
+      <tr class="sub"><td colspan="4">Meals claimed for this stay</td><td class="n">${money(calc.mealsClaimed)}</td><td class="n">${money(calc.mealsClaimedEur)}</td></tr>`;
   }).join('');
 
+  const hx = trip.expenses?.hotel;
+  const hotelSrc = r.hotel.actualState === 'entered' && hx ? ` (${money(Number(hx.amount))} ${esc(hx.currency || 'EUR')}${hx.auto ? ', from bank receipts' : ''})` : '';
   const expRows = r.expenses.map((e) => `
     <tr><td>${esc(e.category.title)}${e.exp.note ? ` – ${esc(e.exp.note)}` : ''}</td>
     <td class="n">${money(Number(e.exp.amount))} ${esc(e.exp.currency || 'EUR')}</td>
@@ -86,17 +88,29 @@ ${LOGOS.length ? `<div class="logos">${LOGOS.map((l) => `<img src="${l.src}" alt
 
 <h2>Per diem</h2>
 <table>${segRows || '<tr><td>No stays entered.</td></tr>'}
-  <tr class="total"><td colspan="5">Per diem claimed</td><td class="n">${money(r.perDiemEur)} EUR</td></tr>
+  <tr class="total"><td colspan="5">Meals (per diem)</td><td class="n">${money(r.mealsEur)} EUR</td></tr>
 </table>
 
-<h2>Expenses</h2>
+<h2>Hotel</h2>
+<table>
+  <tr><td>Hotel allowance (maximum): hotel share of the per diem</td><td class="n">${money(r.hotel.allowanceEur)} EUR</td></tr>
+  <tr><td>Actual hotel cost${hotelSrc}</td><td class="n">${r.hotel.actualState === 'none' ? 'none' : `${money(r.hotel.actualEur)} EUR`}</td></tr>
+  <tr class="total"><td>Hotel reimbursed (${esc(hotelBasisText(r.hotel))})</td><td class="n">${money(r.hotel.eur)} EUR</td></tr>
+</table>
+
+<h2>Other expenses</h2>
 <table><tr class="head"><td>Item</td><td class="n">Amount</td><td class="n">EUR</td></tr>
-  ${expRows || '<tr><td colspan="3">No expense amounts entered.</td></tr>'}
-  <tr class="total"><td colspan="2">Expenses</td><td class="n">${money(r.expensesEur)} EUR</td></tr>
+  ${expRows || '<tr><td colspan="3">No other expenses entered.</td></tr>'}
+  <tr class="total"><td colspan="2">Other expenses</td><td class="n">${money(r.expensesEur)} EUR</td></tr>
 </table>
 
 <h2>Total claim</h2>
-<table><tr class="total"><td>Per diem + expenses</td><td class="n">${money(r.grand)} EUR</td></tr></table>
+<table>
+  <tr><td>Meals (per diem)</td><td class="n">${money(r.mealsEur)} EUR</td></tr>
+  <tr><td>Hotel</td><td class="n">${money(r.hotel.eur)} EUR</td></tr>
+  <tr><td>Other expenses</td><td class="n">${money(r.expensesEur)} EUR</td></tr>
+  <tr class="total"><td>Total claim</td><td class="n">${money(r.grand)} EUR</td></tr>
+</table>
 
 <h2>Supporting documents${missing.length ? ` – ${missing.length} missing` : ' – complete'}</h2>
 <table><tr class="head"><td>Item</td><td>Document</td><td>File</td><td>Date</td><td class="n">Amount</td><td>Description</td></tr>${docRows}</table>

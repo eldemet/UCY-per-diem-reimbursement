@@ -17,6 +17,7 @@ A small offline web app (PWA) for travel claims:
   - hotel booking, invoice and bank receipt
 - **Local storage only.** Trips and documents are kept in your browser (IndexedDB). Nothing is uploaded.
 - **Delete protection.** Before anything is deleted, the app warns you and offers to export everything to a ZIP.
+- **Claim package.** One PDF to submit or print: the claim summary (with the UCY and KIOS logos), then every document in checklist order. Original PDFs are copied as they are, photos get their own page with a caption, every page is numbered, and the summary gives the page of each document.
 - **ZIP import.** You can import a ZIP backup made by the app, or a plain ZIP of earlier claims with one folder per trip. For plain ZIPs, the app guesses the document categories from the file names.
 
 ## What it improves over the spreadsheet
@@ -27,10 +28,17 @@ A small offline web app (PWA) for travel claims:
 | One stay per sheet | Several stays per trip (e.g. Brussels then Paris), each with its own rate and currency |
 | EUR rate typed in | EUR rate fetched for the departure date (ECB via frankfurter.dev, fallback open.er-api.com), editable |
 | Same number of days for every component | Days per component (e.g. lunch provided by the organiser on one day) and a tick box to leave a component out of the claim |
-| No total | Per diem total, expenses, grand total, and a printable summary |
+| No total; hotel share read off as a number | Hotel paid at actual cost up to the hotel allowance, meals as per diem, other expenses at cost, one total |
+| — | A printable summary, and a claim package: one PDF with the summary followed by every document, page-numbered |
 | — | Warning when the trip falls outside the schedule's validity, and CSV import for the next circular |
 
-The calculation is unchanged: `daily rate × (1 − reduction) × share × days`, with the spreadsheet's shares (with breakfast: hotel 60%, lunch 20%, dinner 20%; without: hotel 50%, breakfast 10%, lunch 20%, dinner 20%). The shares can be changed in Settings. `npm test` checks the numbers against the spreadsheet, and the document suggestions against sample texts.
+How the claim is worked out:
+
+- Each share of the per diem is `daily rate × (1 − reduction) × share × days`, with the spreadsheet's shares (with breakfast: hotel 60%, lunch 20%, dinner 20%; without: hotel 50%, breakfast 10%, lunch 20%, dinner 20%). The shares can be changed in Settings.
+- **Meals** (lunch, dinner, and breakfast when the booking has none) are paid as per diem.
+- **Hotel**: the hotel share is a ceiling. The hotel is reimbursed at its actual cost (the Hotel item's amount paid, normally from its bank receipts), or at the hotel allowance if the hotel cost more.
+- **Other expenses** (parking, tickets, transfers, other) are reimbursed at cost.
+- Total claim = meals + hotel + other expenses. `npm test` checks the numbers against the spreadsheet, and the document suggestions against sample texts.
 
 ## Put it on GitHub Pages
 
@@ -76,10 +84,11 @@ js/rates.js, data/           rate schedules, CSV import/export
 js/fx.js                     exchange rates
 js/db.js                     IndexedDB storage
 js/zip.js                    ZIP export/import (JSZip, vendored)
+js/package.js                claim package PDF (pdf-lib + fontkit, vendored, loaded on demand)
 js/categories.js             document categories (items and slots)
 js/classify.js               suggestions from file name and text: type, date, amount, route (pure, tested)
 js/suggest.js                PDF text and thumbnails with pdf.js (vendored, loaded on demand)
 sw.js, manifest.webmanifest  offline support and install
 ```
 
-Third-party: JSZip (MIT or GPLv3, `vendor/`), pdf.js 4.10 (Apache 2.0, `vendor/pdfjs/`), Barlow fonts (SIL Open Font License, `fonts/`).
+Third-party: JSZip (MIT or GPLv3, `vendor/`), pdf.js 4.10 (Apache 2.0, `vendor/pdfjs/`), pdf-lib 1.17 and @pdf-lib/fontkit (MIT, `vendor/pdf-lib/`), Barlow and Source Sans 3 fonts (SIL Open Font License, `fonts/`). The UCY and KIOS logos belong to their institutions.

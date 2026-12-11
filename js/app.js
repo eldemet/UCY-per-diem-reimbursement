@@ -1,16 +1,17 @@
 import * as db from './db.js';
 import { loadSchedules, findCountry, scheduleToCsv, importScheduleCsv, invalidateSchedules, scheduleFor } from './rates.js';
 import { eurRate, COMMON_CURRENCIES } from './fx.js';
-import { DEFAULT_SPLITS, COMPONENT_LABELS, money, nightsBetween } from './perdiem.js';
+import { DEFAULT_SPLITS, COMPONENT_LABELS, money, nightsBetween, hotelReimbursement } from './perdiem.js';
 import { CATEGORIES, CAT, missingSlots, slotCount, INBOX, typeOptions, typeLabel } from './categories.js';
 import { analyze, thumbnailOnly } from './suggest.js';
 import { classify, suggestTripFromDocs } from './classify.js';
-import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug } from './trip.js';
+import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug, hotelActual, hotelBasisText, expenseEur } from './trip.js';
 import { summaryHtml, setSummaryLogos } from './summary.js';
 import { exportZip, readZip, storeImport, conflicts, download } from './zip.js';
+import { buildPackage, printPdf } from './package.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.5.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -231,7 +232,7 @@ function passHtml(trip, files, { large = false } = {}) {
       <span class="status status-${status.key}">${esc(status.label)}</span>
       <div class="stub-docs ${missing ? '' : 'is-done'}">${missing ? `<b>${done}</b> of ${total} documents` : `${icon('check')} Documents complete`}</div>
       ${toSort ? `<div class="stub-sort">${toSort} to sort</div>` : ''}
-      <div class="stub-amount"><span>Claim</span><b>${eur(r.grand ?? r.perDiemEur)}</b></div>
+      <div class="stub-amount"><span>Claim</span><b>${eur(r.grand)}</b></div>
     </div>
   </${Tag}>`;
 }
@@ -352,7 +353,7 @@ function mountSegments(container, ctx) {
         <thead><tr><th>Claim</th><th class="n">Share</th><th class="n">Per day</th><th class="n">Days</th><th class="n"><span class="hide-sm">Total </span>${esc(iso)}</th><th class="n">EUR</th></tr></thead>
         <tbody>${calc.components.map((c) => `
           <tr data-comp="${c.key}" class="${c.included ? '' : 'is-excluded'}">
-            <td><label class="claim"><input type="checkbox" data-k="claim" data-c="${c.key}" ${c.included ? 'checked' : ''}> ${esc(c.label)}</label></td>
+            <td>${c.cap ? `<span class="cap-label">${esc(c.label)} <span class="muted">(maximum)</span></span>` : `<label class="claim"><input type="checkbox" data-k="claim" data-c="${c.key}" ${c.included ? 'checked' : ''}> ${esc(c.label)}</label>`}</td>
             <td class="n">${Math.round(c.share * 100)}%</td>
             <td class="n" data-cell="perDay">${money(c.perDay)}</td>
             <td class="n"><input class="days" type="number" inputmode="numeric" min="0" step="1" data-k="days" data-c="${c.key}" value="${c.days}" aria-label="${esc(c.label)} days"></td>
@@ -360,7 +361,7 @@ function mountSegments(container, ctx) {
             <td class="n" data-cell="eur">${money(c.totalEur)}</td>
           </tr>`).join('')}
         </tbody>
-        <tfoot><tr><td>To claim</td><td></td><td></td><td></td><td class="n" data-cell="claimed">${money(calc.claimed)}</td><td class="n" data-cell="claimedEur">${money(calc.claimedEur)}</td></tr></tfoot>
+        <tfoot><tr><td>Meals to claim</td><td></td><td></td><td></td><td class="n" data-cell="mealsClaimed">${money(calc.mealsClaimed)}</td><td class="n" data-cell="mealsClaimedEur">${money(calc.mealsClaimedEur)}</td></tr></tfoot>
       </table>
       </div>` : `<p class="muted seg-empty">Choose a country and city to see the daily rate.</p>`}
     </div>`;
@@ -371,10 +372,20 @@ function mountSegments(container, ctx) {
   function totalsHtml(res) {
     const t = res.totals;
     const missingFx = res.rows.some((r) => r.rate && !r.eurRate);
+    const actual = ctx.hotelActual ? ctx.hotelActual() : { eur: null, state: 'missing' };
+    const h = hotelReimbursement(t.hotelAllowanceEur, actual.eur);
+    const total = t.mealsEur === null || h.eur === null ? null : Math.round((t.mealsEur + h.eur) * 100) / 100;
     return `<div class="seg-total">
-      <div><span>Per diem to claim</span><b>${eur(t.claimedEur)}</b></div>
-      <div class="muted">Hotel share ${eur(t.hotelEur)}, meals ${eur(t.mealsEur)}, full allowance ${eur(t.totalEur)}</div>
-      ${missingFx ? '<div class="muted">Add the EUR rate for every stay to see the total in euro.</div>' : ''}
+      <div class="seg-total-main"><span>Meals and hotel to claim</span><b>${eur(total)}</b></div>
+      <dl class="seg-break">
+        <div><dt>Meals (per diem)</dt><dd>${eur(t.mealsEur)}</dd></div>
+        <div><dt>Hotel allowance (maximum)</dt><dd>${eur(t.hotelAllowanceEur)}</dd></div>
+        <div><dt>Actual hotel cost</dt><dd>${actual.state === 'none' ? 'none' : eur(actual.eur)}</dd></div>
+        <div><dt>Hotel reimbursed</dt><dd>${eur(h.eur)}</dd></div>
+      </dl>
+      <p class="seg-why">${h.basis === 'missing-cost' ? esc(ctx.hotelMissingText || 'Enter the actual hotel cost.') : `Hotel: ${esc(hotelBasisText(h))}.`}
+        The hotel is paid at its actual cost, up to the hotel share of the per diem.</p>
+      ${missingFx ? '<p class="seg-why">Add the EUR rate for every stay to see the totals in euro.</p>' : ''}
     </div>`;
   }
 
@@ -400,8 +411,8 @@ function mountSegments(container, ctx) {
         const d = tr.querySelector('input.days');
         if (d !== document.activeElement) d.value = c.days;
       });
-      card.querySelector('[data-cell="claimed"]').textContent = money(calc.claimed);
-      card.querySelector('[data-cell="claimedEur"]').textContent = money(calc.claimedEur);
+      card.querySelector('[data-cell="mealsClaimed"]').textContent = money(calc.mealsClaimed);
+      card.querySelector('[data-cell="mealsClaimedEur"]').textContent = money(calc.mealsClaimedEur);
       const rc = card.querySelector('[data-cell="rate"]');
       if (rc) rc.textContent = `${money(rate.amount)} ${rate.currency}`;
       card.querySelector('[data-cell="customTag"]')?.classList.toggle('hidden', !rate.custom);
@@ -499,7 +510,8 @@ function mountSegments(container, ctx) {
   render();
   // Fill in missing exchange rates quietly
   ctx.segments.forEach((s) => { if (!s.fx && s.country) fetchFx(s, { silent: true }); });
-  return { render, updateNumbers, refetchFx: () => ctx.segments.forEach((s) => { if (!s.fx?.manual) fetchFx(s, { silent: true }); }) };
+  const updateTotals = () => { const el = container.querySelector('[data-cell="totals"]'); if (el) el.innerHTML = totalsHtml(compute()); };
+  return { render, updateNumbers, updateTotals, refetchFx: () => ctx.segments.forEach((s) => { if (!s.fx?.manual) fetchFx(s, { silent: true }); }) };
 }
 
 // ---------------------------------------------------------------- trip screen
@@ -564,8 +576,18 @@ async function renderTrip(id) {
     <section class="block" aria-labelledby="h-sum">
       <h2 id="h-sum">Claim total</h2>
       <div id="totals"></div>
+      <div class="package">
+        <div class="package-text">
+          <h3>Claim package</h3>
+          <p class="muted">One PDF ready to submit: the claim summary first, then every document in checklist order. Pages are numbered and the summary lists the page of each document.</p>
+        </div>
+        <div class="page-actions">
+          <button class="btn btn-primary" id="pkgDownload">${icon('download')} Download claim package</button>
+          <button class="btn" id="pkgPrint">${icon('print')} Print claim package</button>
+        </div>
+      </div>
       <div class="page-actions">
-        <button class="btn btn-primary" id="printBtn">${icon('print')} Print summary</button>
+        <button class="btn" id="printBtn">${icon('print')} Print summary only</button>
         <button class="btn" id="exportTrip">${icon('zip')} Export trip as ZIP</button>
         <button class="btn btn-danger-outline" id="deleteTrip">${icon('trash')} Delete trip</button>
       </div>
@@ -582,7 +604,19 @@ async function renderTrip(id) {
   function refresh() {
     $('#tripHead').innerHTML = passHtml(trip, files, { large: true });
     renderTotals();
+    if (editorReady) editor.updateTotals();
+    updateHotelHint();
   }
+  function updateHotelHint() {
+    const el = main.querySelector('[data-hotelhint]');
+    if (!el) return;
+    const h = computeTrip(trip, state.schedules, state.splits).hotel;
+    el.textContent = h.basis === 'actual' || h.basis === 'cap'
+      ? `Reimbursed ${eur(h.eur)}: ${hotelBasisText(h)} of ${eur(h.allowanceEur)}.`
+      : h.basis === 'missing-allowance' ? 'Reimbursed up to the hotel allowance, which needs the destination under Per diem.'
+      : 'Reimbursed at its actual cost, up to the hotel allowance worked out under Per diem.';
+  }
+  let editorReady = false;
 
   function renderTotals() {
     const r = computeTrip(trip, state.schedules, state.splits);
@@ -590,9 +624,10 @@ async function renderTrip(id) {
     const toSort = files.filter((f) => f.category === INBOX).length;
     $('#totals').innerHTML = `${toSort ? `<div class="callout callout-warn">${icon('warn')}<p>${toSort} document${toSort === 1 ? ' is' : 's are'} not sorted yet. <a href="#h-intake" data-scroll>Sort them</a> so the checklist and amounts are complete.</p></div>` : ''}
       <table class="totals">
-        <tr><td>Per diem</td><td class="n">${eur(r.perDiemEur)}</td></tr>
+        <tr><td>Meals (per diem)</td><td class="n">${eur(r.mealsEur)}</td></tr>
+        <tr><td>Hotel <span class="muted">(${esc(hotelBasisText(r.hotel))}${r.hotel.actualEur > 0 && r.hotel.allowanceEur !== null ? `: actual ${eur(r.hotel.actualEur)}, maximum ${eur(r.hotel.allowanceEur)}` : ''})</span></td><td class="n">${eur(r.hotel.eur)}</td></tr>
         ${r.expenses.map((e) => `<tr class="sub"><td>${esc(e.category.title)}</td><td class="n">${eur(e.eur)}</td></tr>`).join('')}
-        <tr><td>Expenses</td><td class="n">${eur(r.expensesEur)}</td></tr>
+        <tr><td>Other expenses</td><td class="n">${eur(r.expensesEur)}</td></tr>
         <tr class="grand"><td>Total claim</td><td class="n">${eur(r.grand)}</td></tr>
       </table>
       ${miss.length ? `<div class="callout">${icon('file')}<div><p><b>${miss.length} document${miss.length === 1 ? '' : 's'} still missing</b></p><ul class="miss-list">${miss.map((m) => `<li>${esc(m.category.title)}: ${esc(m.slot.label)}</li>`).join('')}</ul></div></div>`
@@ -620,6 +655,8 @@ async function renderTrip(id) {
   const editor = mountSegments($('#segs'), {
     segments: trip.perDiem.segments,
     date: () => trip.depart,
+    hotelActual: () => hotelActual(trip),
+    hotelMissingText: 'Enter the hotel’s amount paid under Expenses and checklist (or tick Not needed there).',
     onChange: ({ structural }) => {
       const s0 = trip.perDiem.segments[0];
       if (structural && s0?.location && !trip.destCity && !/^(All areas|Elsewhere)/.test(s0.location)) {
@@ -629,6 +666,8 @@ async function renderTrip(id) {
       changed();
     },
   });
+
+  editorReady = true;
 
   // ------------------------------------------------------------ documents
   const docs = $('#docs');
@@ -778,6 +817,7 @@ async function renderTrip(id) {
             <label class="field ${cur === 'EUR' ? 'hidden' : ''}" data-fxwrap><span>EUR per 1 ${esc(cur)}</span><input type="number" inputmode="decimal" min="0" step="0.00001" data-exp="eurRate" value="${exp.eurRate ? Number(exp.eurRate).toFixed(5) : ''}"></label>
             <label class="field exp-note"><span>Note</span><input data-exp="note" value="${esc(exp.note ?? '')}" placeholder="optional"></label>
             ${expHint ? `<p class="exp-hint muted">${expHint}</p>` : ''}
+            ${c.key === 'hotel' ? '<p class="exp-hint hotel-hint" data-hotelhint></p>' : ''}
           </div>` : ''}
           ${c.slots.map((s) => {
             const list = catFiles.filter((f) => f.slot === s.key).sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || byName(a, b));
@@ -1086,6 +1126,48 @@ async function renderTrip(id) {
     printHtml(summaryHtml(trip, all, state.schedules, state.splits));
   });
   $('#exportTrip').addEventListener('click', () => exportFlow([trip.id]));
+  let building = false;
+  async function makePackage(btn) {
+    if (building) return null;
+    building = true;
+    const buttons = [$('#pkgDownload'), $('#pkgPrint')];
+    buttons.forEach((b) => { b.disabled = true; });
+    const t = toast('Building the claim package…', { timeout: 0 });
+    try {
+      const res = await buildPackage(trip, state.schedules, state.splits, {
+        onProgress: (i, n) => { t.querySelector('span').textContent = `Building the claim package: document ${i} of ${n}…`; },
+      });
+      t.remove();
+      const notes = [];
+      const toSort = files.filter((f) => f.category === INBOX).length;
+      const miss = missingSlots(trip, files).length;
+      if (miss) notes.push(`${miss} document${miss === 1 ? ' is' : 's are'} missing`);
+      if (toSort) notes.push(`${toSort} not sorted`);
+      if (res.problems.length) notes.push(`${res.problems.length} file${res.problems.length === 1 ? '' : 's'} could not be placed in the PDF`);
+      res.note = notes.length ? ` Note: ${notes.join(', ')}; the summary says so.` : '';
+      return res;
+    } catch (e) {
+      t.remove();
+      toast(`Could not build the claim package: ${e.message}`, { error: true, timeout: 9000 });
+      return null;
+    } finally {
+      building = false;
+      buttons.forEach((b) => { b.disabled = false; });
+    }
+  }
+  const packageName = () => `claim-package_${trip.depart || 'undated'}_${slug(tripLabel(trip))}.pdf`;
+  $('#pkgDownload').addEventListener('click', async () => {
+    const res = await makePackage();
+    if (!res) return;
+    download(res.blob, packageName());
+    toast(`Saved ${packageName()}: ${res.pages} pages, ${fmtSize(res.blob.size)}.${res.note}`, { timeout: 8000 });
+  });
+  $('#pkgPrint').addEventListener('click', async () => {
+    const res = await makePackage();
+    if (!res) return;
+    const how = printPdf(res.blob);
+    toast(how === 'tab' ? `The claim package opened in a new tab. Print it from there.${res.note}` : `Opening the print dialog (${res.pages} pages).${res.note}`, { timeout: 8000 });
+  });
   $('#deleteTrip').addEventListener('click', () => {
     const size = files.reduce((s, f) => s + (f.size || 0), 0);
     dangerDialog({
@@ -1137,16 +1219,26 @@ function printHtml(html) {
 // ---------------------------------------------------------------- calculator
 async function renderCalc() {
   const st = await db.getKV('calc', null) || { depart: '', return: '', segments: [newSegment({ nightsAuto: true })] };
+  st.hotel ||= { amount: '', currency: 'EUR', eurRate: null, none: false };
   main.innerHTML = `
   <div class="page">
     <div class="page-head"><h1>Per diem calculator</h1></div>
-    <p class="lede">Daily rate × (1 − reduction) × share × days. The shares follow your spreadsheet: with breakfast, hotel 60%, lunch 20%, dinner 20%; without breakfast, hotel 50%, breakfast 10%, lunch 20%, dinner 20%. You can change them in Settings.</p>
+    <p class="lede">Daily rate × (1 − reduction) × share × days. The shares follow your spreadsheet: with breakfast, hotel 60%, lunch 20%, dinner 20%; without breakfast, hotel 50%, breakfast 10%, lunch 20%, dinner 20% (change them in Settings). The meal shares are paid as per diem. The hotel share is a ceiling: the hotel is paid at its actual cost, up to that amount.</p>
     <section class="block">
       <div class="grid grid-2">
         <label class="field"><span>Departure date</span><input type="date" data-c="depart" value="${esc(st.depart)}"></label>
         <label class="field"><span>Return date</span><input type="date" data-c="return" value="${esc(st.return)}"></label>
       </div>
       <p class="muted">The dates pick the rate schedule and the exchange-rate date, and set the number of nights.</p>
+    </section>
+    <section class="block" id="calcHotel" aria-labelledby="h-chotel">
+      <h2 id="h-chotel">Actual hotel cost</h2>
+      <div class="grid grid-4">
+        <label class="field"><span>Hotel cost paid</span><input type="number" inputmode="decimal" min="0" step="0.01" data-h="amount" value="${esc(st.hotel.amount ?? '')}" ${st.hotel.none ? 'disabled' : ''}></label>
+        <label class="field"><span>Currency</span><select data-h="currency" ${st.hotel.none ? 'disabled' : ''}>${[...new Set([st.hotel.currency || 'EUR', ...COMMON_CURRENCIES])].map((c) => `<option ${c === (st.hotel.currency || 'EUR') ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+        <label class="field ${(st.hotel.currency || 'EUR') === 'EUR' ? 'hidden' : ''}" data-hfx><span>EUR per 1 ${esc(st.hotel.currency || 'EUR')}</span><input type="number" inputmode="decimal" min="0" step="0.00001" data-h="eurRate" value="${st.hotel.eurRate ? Number(st.hotel.eurRate).toFixed(5) : ''}"></label>
+        <label class="na calc-none"><input type="checkbox" data-h="none" ${st.hotel.none ? 'checked' : ''}> No hotel cost</label>
+      </div>
     </section>
     <section class="block"><div id="segs"></div></section>
     <div class="page-actions">
@@ -1155,7 +1247,42 @@ async function renderCalc() {
     </div>
   </div>`;
   const persist = debounce(() => db.setKV('calc', st), 300);
-  const editor = mountSegments($('#segs'), { segments: st.segments, date: () => st.depart, onChange: () => persist() });
+  const calcHotelActual = () => {
+    const h = st.hotel;
+    if (h.none) return { eur: 0, state: 'none' };
+    if (h.amount === '' || h.amount === null || h.amount === undefined) return { eur: null, state: 'missing' };
+    const e = expenseEur(h);
+    return e === null ? { eur: null, state: 'no-rate' } : { eur: Math.round(e * 100) / 100, state: 'entered' };
+  };
+  const editor = mountSegments($('#segs'), {
+    segments: st.segments, date: () => st.depart, onChange: () => persist(),
+    hotelActual: calcHotelActual, hotelMissingText: 'Enter the actual hotel cost above to see what is reimbursed for the hotel.',
+  });
+  const hotelBox = $('#calcHotel');
+  hotelBox.addEventListener('input', (e) => {
+    const k = e.target.dataset.h;
+    if (k !== 'amount' && k !== 'eurRate') return;
+    st.hotel[k] = e.target.value === '' ? (k === 'amount' ? '' : null) : Number(e.target.value);
+    editor.updateTotals(); persist();
+  });
+  hotelBox.addEventListener('change', async (e) => {
+    const k = e.target.dataset.h;
+    if (k === 'none') {
+      st.hotel.none = e.target.checked;
+      hotelBox.querySelectorAll('[data-h="amount"], [data-h="currency"]').forEach((x) => { x.disabled = st.hotel.none; });
+    } else if (k === 'currency') {
+      st.hotel.currency = e.target.value;
+      const wrap = hotelBox.querySelector('[data-hfx]');
+      wrap.classList.toggle('hidden', e.target.value === 'EUR');
+      wrap.querySelector('span').textContent = `EUR per 1 ${e.target.value}`;
+      st.hotel.eurRate = null;
+      if (e.target.value !== 'EUR') {
+        try { const r = await eurRate(e.target.value, st.depart); st.hotel.eurRate = r.rate; wrap.querySelector('input').value = r.rate.toFixed(5); }
+        catch { toast(`No exchange rate for ${e.target.value}. Enter it by hand.`, { error: true }); }
+      }
+    } else return;
+    editor.updateTotals(); persist();
+  });
   main.querySelector('.block').addEventListener('input', (e) => {
     const k = e.target.dataset.c; if (!k) return;
     st[k] = e.target.value;
@@ -1165,6 +1292,8 @@ async function renderCalc() {
   });
   $('#saveAsTrip').addEventListener('click', async () => {
     const t = newTrip({ depart: st.depart, return: st.return, perDiem: { segments: structuredClone(st.segments) } });
+    if (st.hotel.none) t.na.hotel = true;
+    else if (st.hotel.amount !== '' && st.hotel.amount !== null) t.expenses.hotel = { amount: st.hotel.amount, currency: st.hotel.currency || 'EUR', eurRate: st.hotel.eurRate || null };
     const s0 = st.segments[0];
     if (s0?.location && !/^(All areas|Elsewhere)/.test(s0.location)) t.destCity = s0.location.replace(/\s*\(.*\)$/, '');
     t.title = [t.destCity || s0?.country, st.depart?.slice(0, 7)].filter(Boolean).join(' ');

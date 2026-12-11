@@ -93,3 +93,27 @@ export async function thumbnailOnly(file) {
   if (isImage(file)) return imageThumb(file.blob);
   return null;
 }
+
+/**
+ * Every page of a PDF as a JPEG (used when a PDF cannot be copied as-is, e.g. encrypted).
+ * @returns {Promise<{blob: Blob, width: number, height: number}[]>} width/height in PDF points
+ */
+export async function renderPdfPages(blob, scale = 2) {
+  const lib = await pdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, verbosity: 0 }).promise;
+  try {
+    const out = [];
+    for (let p = 1; p <= doc.numPages; p++) {
+      const page = await doc.getPage(p);
+      const v1 = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale });
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport }).promise;
+      out.push({ blob: await canvasToBlob(canvas), width: v1.width, height: v1.height });
+    }
+    return out;
+  } finally { doc.destroy(); }
+}

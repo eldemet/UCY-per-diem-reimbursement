@@ -38,7 +38,7 @@ export async function exportZip({ tripIds = null, schedules, splits }) {
 
   const used = new Set();
   const fileMeta = [];
-  const index = [['Trip', 'Departure', 'Return', 'Destination', 'Status', 'Per diem EUR', 'Expenses EUR', 'Documents', 'Folder']];
+  const index = [['Trip', 'Departure', 'Return', 'Destination', 'Status', 'Meals EUR', 'Hotel EUR', 'Other expenses EUR', 'Total EUR', 'Documents', 'Folder']];
   const docIndex = [['Trip', 'Item', 'Document', 'File', 'Date', 'Amount', 'Currency', 'Description', 'Path']];
 
   for (const trip of trips) {
@@ -63,7 +63,7 @@ export async function exportZip({ tripIds = null, schedules, splits }) {
     zip.file(`${folder}summary.html`, summaryHtml(trip, files, schedules, splits));
     const r = computeTrip(trip, schedules, splits);
     index.push([tripLabel(trip), trip.depart, trip.return, trip.destCity || trip.perDiem?.segments?.[0]?.country || '',
-      trip.status, r.perDiemEur ?? '', r.expensesEur ?? '', files.length, folder]);
+      trip.status, r.mealsEur ?? '', r.hotel.eur ?? '', r.expensesEur ?? '', r.grand ?? '', files.length, folder]);
   }
 
   const manifest = {
