@@ -1,6 +1,6 @@
 // ZIP backup and restore. Uses the vendored JSZip (window.JSZip).
 import * as db from './db.js';
-import { CATEGORIES, CAT, guessCategory } from './categories.js';
+import { CATEGORIES, CAT, INBOX, typeLabel } from './categories.js';
 import { newTrip, slug, tripLabel, computeTrip } from './trip.js';
 import { summaryHtml } from './summary.js';
 
@@ -39,18 +39,26 @@ export async function exportZip({ tripIds = null, schedules, splits }) {
   const used = new Set();
   const fileMeta = [];
   const index = [['Trip', 'Departure', 'Return', 'Destination', 'Status', 'Per diem EUR', 'Expenses EUR', 'Documents', 'Folder']];
+  const docIndex = [['Trip', 'Item', 'Document', 'File', 'Date', 'Amount', 'Currency', 'Description', 'Path']];
 
   for (const trip of trips) {
     const folder = `trips/${trip.depart || 'undated'}_${slug(tripLabel(trip))}_${trip.id.slice(0, 6)}/`;
     const files = await db.getFiles(trip.id);
     for (const f of files) {
-      const ci = CATEGORIES.findIndex((c) => c.key === f.category);
-      const cat = CAT[f.category] || CAT.other;
-      const slotLabel = cat.slots.find((s) => s.key === f.slot)?.label || f.slot;
-      const path = uniquePath(used, `${folder}${ci + 1}-${slug(cat.title)}/${slug(slotLabel)}/${safeName(f.name)}`);
+      let path;
+      if (f.category === INBOX || !CAT[f.category]) {
+        path = uniquePath(used, `${folder}0-To-sort/${safeName(f.name)}`);
+      } else {
+        const ci = CATEGORIES.findIndex((c) => c.key === f.category);
+        const cat = CAT[f.category];
+        const slotLabel = cat.slots.find((s) => s.key === f.slot)?.label || f.slot;
+        path = uniquePath(used, `${folder}${ci + 1}-${slug(cat.title)}/${slug(slotLabel)}/${safeName(f.name)}`);
+      }
       zip.file(path, f.blob, { compression: STORE_TYPES.test(f.type) ? 'STORE' : 'DEFLATE', date: new Date(f.addedAt || Date.now()) });
-      const { blob, ...meta } = f;
+      const { blob, thumb, hasThumb, ...meta } = f;
       fileMeta.push({ ...meta, path });
+      docIndex.push([tripLabel(trip), CAT[f.category]?.title || 'To sort', f.category === INBOX ? '' : typeLabel(`${f.category}:${f.slot}`),
+        f.name, f.date || '', f.amount ?? '', f.amount ? (f.currency || 'EUR') : '', f.desc || '', path]);
     }
     zip.file(`${folder}summary.html`, summaryHtml(trip, files, schedules, splits));
     const r = computeTrip(trip, schedules, splits);
@@ -69,10 +77,12 @@ export async function exportZip({ tripIds = null, schedules, splits }) {
   };
   zip.file('manifest.json', JSON.stringify(manifest, null, 1));
   zip.file('index.csv', '﻿' + index.map((r) => r.map(csvCell).join(',')).join('\r\n'));
+  zip.file('documents.csv', '\uFEFF' + docIndex.map((r) => r.map(csvCell).join(',')).join('\r\n'));
   zip.file('README.txt',
     'Backup created by Per diem & claims.\r\n\r\n' +
     'Each trip has its own folder under trips/, with documents grouped by category and a printable summary.html.\r\n' +
-    'index.csv lists every trip. manifest.json lets the app restore everything: open the app and choose "Import ZIP".\r\n');
+    'index.csv lists every trip and documents.csv every document with its date, amount and description.\r\n' +
+    'manifest.json lets the app restore everything: open the app and choose "Import ZIP".\r\n');
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', compressionOptions: { level: 6 } });
 }
 
@@ -135,18 +145,17 @@ export async function readZip(file) {
       title: name.replace(/[_]+/g, ' ').replace(/^(\d{4}[-.]?\d{2}[-.]?\d{2}|\d{1,2}[-.]\d{1,2}[-.]\d{4})[\s-]*/, '').trim() || name,
       depart: date,
       return: date,
-      notes: `Imported from ${file.name || 'ZIP'} on ${new Date().toLocaleDateString('en-GB')}. Check document categories.`,
+      notes: `Imported from ${file.name || 'ZIP'} on ${new Date().toLocaleDateString('en-GB')}.`,
       status: 'submitted',
     });
     trips.push(trip);
     for (const { entry, rel } of list) {
       const ext = (rel.split('.').pop() || '').toLowerCase();
       const data = await entry.async('arraybuffer');
-      const { category, slot } = guessCategory(rel);
       files.push({
-        id: db.uid(), tripId: trip.id, category, slot,
+        id: db.uid(), tripId: trip.id, category: INBOX, slot: INBOX,
         name: rel.split('/').pop(), type: MIME[ext] || 'application/octet-stream', size: data.byteLength,
-        addedAt: (entry.date || new Date()).toISOString(), guessed: true,
+        addedAt: (entry.date || new Date()).toISOString(), pending: true,
         blob: new Blob([data], { type: MIME[ext] || 'application/octet-stream' }),
       });
     }

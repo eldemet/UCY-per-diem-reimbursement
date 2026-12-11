@@ -64,11 +64,21 @@ export const getFiles = (tripId) => tx('files', 'readonly', (t) => wrap(t.object
 export const getAllFiles = () => tx('files', 'readonly', (t) => wrap(t.objectStore('files').getAll()));
 export const getFile = (id) => tx('files', 'readonly', (t) => wrap(t.objectStore('files').get(id)));
 export const putFile = (file) => tx('files', 'readwrite', (t) => wrap(t.objectStore('files').put(file)));
+/** Merge a patch into a stored document (keeps its blob). */
+export const updateFile = (id, patch) => tx('files', 'readwrite', async (t) => {
+  const store = t.objectStore('files');
+  const rec = await wrap(store.get(id));
+  if (!rec) return null;
+  Object.assign(rec, patch);
+  store.put(rec);
+  const { blob, thumb, ...meta } = rec;
+  return meta;
+});
 export const deleteFile = (id) => tx('files', 'readwrite', (t) => wrap(t.objectStore('files').delete(id)));
 /** File metadata without loading blobs into the UI layer. */
 export async function getFileMeta(tripId) {
   const files = await getFiles(tripId);
-  return files.map(({ blob, ...meta }) => meta);
+  return files.map(({ blob, thumb, ...meta }) => ({ ...meta, hasThumb: !!thumb }));
 }
 
 // Key-value settings

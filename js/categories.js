@@ -60,31 +60,23 @@ export function slotCount(trip) {
   return CATEGORIES.filter((c) => !c.optional && !trip.na?.[c.key]).reduce((n, c) => n + c.slots.length, 0);
 }
 
-// ---- Guessing a category from a file path (used when importing ZIPs not made by this app)
-const RULES = [
-  { re: /boarding|bording|bpass|board[\s_-]?pass/i, cat: 'boarding', slot: 'pass' },
-  { re: /agenda|programme|program\b|schedule/i, cat: 'agenda', slot: 'agenda' },
-  { re: /park/i, cat: 'parking' },
-  { re: /hotel|accommodation|booking\.com|airbnb|ξενοδοχ/i, cat: 'hotel' },
-  { re: /taxi|uber|bolt|train|bus\b|metro|transfer|shuttle|ταξί/i, cat: 'toDest' },
-  { re: /e-?ticket|itinerary|flight|airline|aegean|ryanair|wizz|lufthansa|easyjet|cyprus ?airways|ticket|εισιτ/i, cat: 'tickets', slot: 'booking' },
-];
+// ---- Documents waiting to be sorted live in a pseudo-item "inbox"
+export const INBOX = 'inbox';
 
-export function guessCategory(path) {
-  const p = path.toLowerCase();
-  const isBank = /bank|statement|card|τράπεζ|payment|receipt.*bank/.test(p);
-  const isInvoice = /invoice|τιμολ|folio/.test(p);
-  let cat = 'other', slot = 'doc';
-  for (const r of RULES) {
-    if (r.re.test(p)) { cat = r.cat; slot = r.slot; break; }
-  }
-  const c = CAT[cat];
-  if (!slot) {
-    if (cat === 'hotel') slot = isBank ? 'bank' : isInvoice ? 'invoice' : 'booking';
-    else if (cat === 'parking') slot = isBank ? 'bank' : 'ticket';
-    else if (cat === 'toDest' || cat === 'toAirport') slot = isBank ? 'bank' : 'receipt';
-    else slot = c.slots[0].key;
-  }
-  if (/back|return|to[\s_-]?airport|departure/i.test(p) && cat === 'toDest') cat = 'toAirport';
-  return { category: cat, slot };
+/** "hotel:bank" -> "Hotel: bank receipt" */
+export function typeLabel(value) {
+  const [ck, sk] = String(value || '').split(':');
+  const c = CAT[ck];
+  if (!c) return '';
+  const s = c.slots.find((x) => x.key === sk);
+  return c.slots.length > 1 && s ? `${c.title}: ${s.label.toLowerCase()}` : c.title;
+}
+
+/** <option>s for every item and slot, grouped by item. */
+export function typeOptions(selected) {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+  return CATEGORIES.map((c) => `<optgroup label="${esc(c.title)}">${c.slots.map((s) => {
+    const v = `${c.key}:${s.key}`;
+    return `<option value="${v}" ${v === selected ? 'selected' : ''}>${esc(typeLabel(v))}</option>`;
+  }).join('')}</optgroup>`).join('');
 }

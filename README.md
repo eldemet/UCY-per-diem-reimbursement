@@ -7,7 +7,8 @@ A small offline web app (PWA) for travel claims:
   - circular 1769, valid 1 Mar 2025 to 28 Feb 2026 (207 countries, 555 cities or areas)
 
   Each trip uses the schedule valid on its departure date.
-- **Reimbursement requests.** For each trip you record the dates and attach the documents (PDF or photo) under these items:
+- **Upload first, sort after.** Start a trip by choosing all its documents at once (PDFs or photos). The app reads the text of each PDF and suggests what it is (boarding pass, ticket booking, hotel invoice, bank receipt, taxi receipt, agenda…), together with its date, amount, currency and a description. You check each suggestion, correct it if needed and file it, or file all at once. Boarding passes also suggest the trip dates and route, and the amounts on bank receipts (or invoices) fill in the amount paid for each item. Photos and scans have no readable text, so for those you choose the type yourself. Nothing leaves the device: the reading is done in the browser with pdf.js.
+- **Reimbursement requests.** Each trip has its dates and a checklist of the documents (PDF or photo) under these items:
   - parking tickets and bank receipt
   - ticket bookings
   - boarding passes
@@ -29,7 +30,7 @@ A small offline web app (PWA) for travel claims:
 | No total | Per diem total, expenses, grand total, and a printable summary |
 | — | Warning when the trip falls outside the schedule's validity, and CSV import for the next circular |
 
-The calculation is unchanged: `daily rate × (1 − reduction) × share × days`, with the spreadsheet's shares (with breakfast: hotel 60%, lunch 20%, dinner 20%; without: hotel 50%, breakfast 10%, lunch 20%, dinner 20%). The shares can be changed in Settings. `npm test` checks the numbers against the spreadsheet.
+The calculation is unchanged: `daily rate × (1 − reduction) × share × days`, with the spreadsheet's shares (with breakfast: hotel 60%, lunch 20%, dinner 20%; without: hotel 50%, breakfast 10%, lunch 20%, dinner 20%). The shares can be changed in Settings. `npm test` checks the numbers against the spreadsheet, and the document suggestions against sample texts.
 
 ## Put it on GitHub Pages
 
@@ -49,7 +50,8 @@ To try it locally: `python3 -m http.server 8000` in this folder, then open http:
 
 - Data lives in the browser profile on each device, separately. A trip added on your phone is not on your laptop; move it with **Export trip as ZIP** → **Import ZIP**.
 - Clearing site data, or uninstalling the app, deletes it. The app asks the browser for persistent storage and reminds you to export if you have not done so for 30 days.
-- Backups (`perdiem-claims-backup_YYYY-MM-DD.zip`) contain `manifest.json` (for restoring), one folder per trip with documents grouped by category, a printable `summary.html` per trip, and `index.csv` listing all trips.
+- Backups (`perdiem-claims-backup_YYYY-MM-DD.zip`) contain `manifest.json` (for restoring), one folder per trip with documents grouped by category (unsorted ones in `0-To-sort`), a printable `summary.html` per trip, `index.csv` listing all trips and `documents.csv` listing every document with its type, date, amount and description.
+- A ZIP of earlier claims that was not made by the app (one folder per trip) is imported with all its documents in each trip's “To sort” list, with suggestions.
 
 ## Updating the rates
 
@@ -74,8 +76,10 @@ js/rates.js, data/           rate schedules, CSV import/export
 js/fx.js                     exchange rates
 js/db.js                     IndexedDB storage
 js/zip.js                    ZIP export/import (JSZip, vendored)
-js/categories.js             document categories and file-name guessing
+js/categories.js             document categories (items and slots)
+js/classify.js               suggestions from file name and text: type, date, amount, route (pure, tested)
+js/suggest.js                PDF text and thumbnails with pdf.js (vendored, loaded on demand)
 sw.js, manifest.webmanifest  offline support and install
 ```
 
-Third-party: JSZip (MIT or GPLv3, `vendor/`), Barlow fonts (SIL Open Font License, `fonts/`).
+Third-party: JSZip (MIT or GPLv3, `vendor/`), pdf.js 4.10 (Apache 2.0, `vendor/pdfjs/`), Barlow fonts (SIL Open Font License, `fonts/`).

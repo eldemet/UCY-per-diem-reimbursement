@@ -39,21 +39,25 @@ export function summaryHtml(trip, files, schedules, splits) {
     <td class="n">${money(e.eur)}</td></tr>`).join('');
 
   const docRows = CATEGORIES.map((c) => {
-    if (trip.na?.[c.key]) return `<tr><td>${esc(c.title)}</td><td colspan="2">Not applicable</td></tr>`;
-    return c.slots.map((s, i) => {
+    if (trip.na?.[c.key]) return `<tr><td>${esc(c.title)}</td><td colspan="5">Not applicable</td></tr>`;
+    let first = true;
+    return c.slots.map((s) => {
       const list = files.filter((f) => f.category === c.key && f.slot === s.key);
       if (c.optional && !list.length) return '';
-      return `<tr><td>${i === 0 ? esc(c.title) : ''}</td><td>${esc(s.label)}</td>
-        <td>${list.length ? list.map((f) => esc(f.name)).join('<br>') : '<strong class="miss">Missing</strong>'}</td></tr>`;
+      const item = () => { const t = first ? esc(c.title) : ''; first = false; return t; };
+      if (!list.length) return `<tr><td>${item()}</td><td>${esc(s.label)}</td><td colspan="4"><strong class="miss">Missing</strong></td></tr>`;
+      return list.map((f, i) => `<tr><td>${item()}</td><td>${i === 0 ? esc(s.label) : ''}</td><td>${esc(f.name)}</td>
+        <td>${f.date ? fmtDate(f.date) : ''}</td><td class="n">${Number(f.amount) > 0 ? `${money(Number(f.amount))} ${esc(f.currency || 'EUR')}` : ''}</td><td>${esc(f.desc || '')}</td></tr>`).join('');
     }).join('');
   }).join('');
+  const unsorted = files.filter((f) => f.category === 'inbox');
 
   const schedNote = r.perDiem.rows.find((x) => x.schedule)?.schedule;
 
   return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <title>Claim summary – ${esc(tripLabel(trip))}</title>
 <style>
-  body{font:11pt/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color:#1A1D21;margin:24px auto;max-width:780px;padding:0 16px}
+  body{font:11pt/1.45 "Barlow",system-ui,-apple-system,"Segoe UI",sans-serif;color:#1A1D21;margin:24px auto;max-width:900px;padding:0 16px}
   h1{font-size:20pt;margin:0 0 4px} h2{font-size:13pt;margin:22px 0 6px;border-bottom:2px solid #1A1D21;padding-bottom:3px}
   .meta{color:#4A525C;margin:0 0 4px}
   table{width:100%;border-collapse:collapse;font-size:10pt} td,th{padding:4px 6px;border-bottom:1px solid #D5D9DE;text-align:left;vertical-align:top}
@@ -88,7 +92,8 @@ export function summaryHtml(trip, files, schedules, splits) {
 <table><tr class="total"><td>Per diem + expenses</td><td class="n">${money(r.grand)} EUR</td></tr></table>
 
 <h2>Supporting documents${missing.length ? ` – ${missing.length} missing` : ' – complete'}</h2>
-<table>${docRows}</table>
+<table><tr class="head"><td>Item</td><td>Document</td><td>File</td><td>Date</td><td class="n">Amount</td><td>Description</td></tr>${docRows}</table>
+${unsorted.length ? `<p class="miss">${unsorted.length} document${unsorted.length === 1 ? ' is' : 's are'} not sorted yet: ${unsorted.map((f) => esc(f.name)).join(', ')}.</p>` : ''}
 
 <p class="foot">Rates: ${schedNote ? esc(schedNote.title) + ' (' + esc(schedNote.validFrom) + ' to ' + esc(schedNote.validTo) + '). ' + esc(schedNote.source || '') : 'none loaded'}.
 Generated ${new Date().toLocaleString('en-GB')} by Per diem &amp; claims.</p>

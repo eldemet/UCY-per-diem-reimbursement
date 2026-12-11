@@ -2,13 +2,15 @@ import * as db from './db.js';
 import { loadSchedules, findCountry, scheduleToCsv, importScheduleCsv, invalidateSchedules, scheduleFor } from './rates.js';
 import { eurRate, COMMON_CURRENCIES } from './fx.js';
 import { DEFAULT_SPLITS, COMPONENT_LABELS, money, nightsBetween } from './perdiem.js';
-import { CATEGORIES, CAT, missingSlots, slotCount } from './categories.js';
+import { CATEGORIES, CAT, missingSlots, slotCount, INBOX, typeOptions, typeLabel } from './categories.js';
+import { analyze, thumbnailOnly } from './suggest.js';
+import { classify, suggestTripFromDocs } from './classify.js';
 import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug } from './trip.js';
 import { summaryHtml } from './summary.js';
 import { exportZip, readZip, storeImport, conflicts, download } from './zip.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.1.0';
+const APP_VERSION = '1.2.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -167,8 +169,25 @@ async function importZipFlow(file) {
   state.schedules = await loadSchedules(true);
   state.highlight = new Set(res.tripIds);
   toast(`Imported ${res.tripsAdded} trip${res.tripsAdded === 1 ? '' : 's'} with ${res.filesAdded} document${res.filesAdded === 1 ? '' : 's'}${res.skipped ? `, skipped ${res.skipped}` : ''}.`, { timeout: 6000 });
-  if (data.kind === 'folders') toast('This ZIP was not made by the app, so categories were guessed from file names. Check each trip.', { timeout: 9000 });
+  if (data.kind === 'folders') toast('This ZIP was not made by the app: its documents are waiting in each trip’s “To sort” list with suggestions.', { timeout: 9000 });
   if (location.hash === '' || location.hash === '#/' || location.hash === '#') renderTrips(); else location.hash = '#/';
+}
+
+// ---------------------------------------------------------------- storing documents
+/** Save uploaded files for a trip. They are read (text, thumbnail, suggestion) afterwards. */
+async function storeDocuments(tripId, fileList, category = INBOX, slot = INBOX) {
+  const list = [...(fileList || [])].filter((f) => f.size > 0);
+  if (!list.length) return [];
+  await db.requestPersistence();
+  const out = [];
+  for (const file of list) {
+    const blob = new Blob([await file.arrayBuffer()], { type: file.type || (/\.pdf$/i.test(file.name) ? 'application/pdf' : 'application/octet-stream') });
+    const rec = { id: db.uid(), tripId, category, slot, name: file.name, type: blob.type, size: blob.size, addedAt: new Date().toISOString(), pending: true, blob };
+    await db.putFile(rec);
+    const { blob: _b, ...meta } = rec;
+    out.push(meta);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------- trips list
@@ -177,6 +196,7 @@ function passHtml(trip, files, { large = false } = {}) {
   const total = slotCount(trip);
   const missing = missingSlots(trip, files).length;
   const done = total - missing;
+  const toSort = files.filter((f) => f.category === INBOX).length;
   const dest = trip.destCode || trip.destCity || trip.perDiem?.segments?.[0]?.location?.replace(/^(All areas|Elsewhere).*/, '') || '';
   const destIsCode = /^[A-Z]{3}$/.test(trip.destCode || '');
   const status = STATUSES.find((s) => s.key === trip.status) || STATUSES[0];
@@ -196,6 +216,7 @@ function passHtml(trip, files, { large = false } = {}) {
     <div class="pass-stub">
       <span class="status status-${status.key}">${esc(status.label)}</span>
       <div class="stub-docs ${missing ? '' : 'is-done'}">${missing ? `<b>${done}</b> of ${total} documents` : `${icon('check')} Documents complete`}</div>
+      ${toSort ? `<div class="stub-sort">${toSort} to sort</div>` : ''}
       <div class="stub-amount"><span>Claim</span><b>${eur(r.grand ?? r.perDiemEur)}</b></div>
     </div>
   </${Tag}>`;
@@ -205,7 +226,7 @@ async function renderTrips() {
   const trips = (await db.getTrips()).sort((a, b) => (b.depart || b.createdAt).localeCompare(a.depart || a.createdAt));
   const files = await db.getAllFiles();
   const byTrip = new Map();
-  files.forEach(({ blob, ...m }) => { if (!byTrip.has(m.tripId)) byTrip.set(m.tripId, []); byTrip.get(m.tripId).push(m); });
+  files.forEach(({ blob, thumb, ...m }) => { if (!byTrip.has(m.tripId)) byTrip.set(m.tripId, []); byTrip.get(m.tripId).push(m); });
   const last = await db.getKV('lastBackupAt');
   const stale = files.length && (!last || Date.now() - Date.parse(last) > 30 * 864e5);
 
@@ -214,7 +235,8 @@ async function renderTrips() {
     <div class="page-head">
       <h1>Trips</h1>
       <div class="page-actions">
-        <button class="btn btn-primary" id="newTrip">${icon('plus')} New trip</button>
+        <label class="btn btn-primary">${icon('upload')} New trip from documents<input type="file" multiple accept="${ACCEPT}" id="newFromDocs" class="sr"></label>
+        <button class="btn" id="newTrip">${icon('plus')} New trip</button>
         <button class="btn" id="importBtn">${icon('upload')} Import ZIP</button>
         ${trips.length ? `<button class="btn" id="exportBtn">${icon('zip')} Export all</button>` : ''}
       </div>
@@ -224,8 +246,8 @@ async function renderTrips() {
       <div class="empty">
         ${icon('boarding', 'empty-ico')}
         <h2>No trips yet</h2>
-        <p>Create a trip to work out the per diem and collect tickets, boarding passes and receipts in one place. Already have earlier claims in a ZIP? Import it and they appear here.</p>
-        <div class="page-actions"><button class="btn btn-primary" data-new>${icon('plus')} New trip</button><button class="btn" data-import>${icon('upload')} Import ZIP</button></div>
+        <p>Start a trip from its documents: choose all the tickets, boarding passes, receipts and invoices at once, and the app suggests what each one is and the trip dates. Already have earlier claims in a ZIP? Import it and they appear here.</p>
+        <div class="page-actions"><label class="btn btn-primary">${icon('upload')} New trip from documents<input type="file" multiple accept="${ACCEPT}" data-newdocs class="sr"></label><button class="btn" data-new>${icon('plus')} New trip</button><button class="btn" data-import>${icon('upload')} Import ZIP</button></div>
       </div>`}
   </div>`;
   state.highlight = new Set();
@@ -235,6 +257,18 @@ async function renderTrips() {
     await db.putTrip(t);
     location.hash = `#/trip/${t.id}`;
   };
+  const createFromDocs = async (e) => {
+    const list = [...e.target.files];
+    e.target.value = '';
+    if (!list.length) return;
+    const t = newTrip({ title: '' });
+    t.perDiem.segments[0].nightsAuto = true;
+    await db.putTrip(t);
+    await storeDocuments(t.id, list);
+    location.hash = `#/trip/${t.id}`;
+  };
+  $('#newFromDocs')?.addEventListener('change', createFromDocs);
+  $('[data-newdocs]')?.addEventListener('change', createFromDocs);
   $('#newTrip')?.addEventListener('click', create);
   $('[data-new]')?.addEventListener('click', create);
   $('#importBtn')?.addEventListener('click', () => $('#importInput').click());
@@ -471,6 +505,20 @@ async function renderTrip(id) {
     <div id="tripHead"></div>
     <p class="save-state" id="saveState" role="status" aria-live="polite"></p>
 
+    <section class="block" aria-labelledby="h-intake">
+      <h2 id="h-intake">Documents</h2>
+      <div class="intake ${files.length ? 'intake-compact' : ''}" id="intake">
+        ${icon('upload', 'intake-ico')}
+        <div class="intake-text">
+          <p><b>${files.length ? 'Add more documents' : 'Start by adding every document for this trip'}</b></p>
+          <p class="muted">Tickets, boarding passes, receipts, invoices, bank receipts and the agenda, as PDFs or photos. Drop them here or choose files. The app reads each one and suggests what it is, so you can sort them next.</p>
+        </div>
+        <label class="btn btn-primary">${icon('upload')} Choose files<input type="file" multiple accept="${ACCEPT}" data-intake class="sr"></label>
+      </div>
+      <div id="tripHint"></div>
+      <div id="inbox"></div>
+    </section>
+
     <section class="block" aria-labelledby="h-details">
       <h2 id="h-details">Trip details</h2>
       <div class="grid grid-2">
@@ -494,8 +542,8 @@ async function renderTrip(id) {
     </section>
 
     <section class="block" aria-labelledby="h-docs">
-      <h2 id="h-docs">Expenses and documents</h2>
-      <p class="muted">Add PDFs or photos to each item. Tick “Not needed” for anything that does not apply to this trip.</p>
+      <h2 id="h-docs">Expenses and checklist</h2>
+      <p class="muted">Sorted documents appear under each item; open one to edit its date, amount or description. Amounts paid fill in from the bank receipts (or invoices). Tick “Not needed” for anything that does not apply to this trip.</p>
       <div id="docs"></div>
     </section>
 
@@ -525,7 +573,8 @@ async function renderTrip(id) {
   function renderTotals() {
     const r = computeTrip(trip, state.schedules, state.splits);
     const miss = missingSlots(trip, files);
-    $('#totals').innerHTML = `
+    const toSort = files.filter((f) => f.category === INBOX).length;
+    $('#totals').innerHTML = `${toSort ? `<div class="callout callout-warn">${icon('warn')}<p>${toSort} document${toSort === 1 ? ' is' : 's are'} not sorted yet. <a href="#h-intake" data-scroll>Sort them</a> so the checklist and amounts are complete.</p></div>` : ''}
       <table class="totals">
         <tr><td>Per diem</td><td class="n">${eur(r.perDiemEur)}</td></tr>
         ${r.expenses.map((e) => `<tr class="sub"><td>${esc(e.category.title)}</td><td class="n">${eur(e.eur)}</td></tr>`).join('')}
@@ -537,7 +586,7 @@ async function renderTrip(id) {
   }
 
   // details form
-  main.querySelector('.block').addEventListener('input', (e) => {
+  main.querySelector('[aria-labelledby="h-details"]').addEventListener('input', (e) => {
     const f = e.target.dataset.f;
     if (!f) return;
     let v = e.target.value;
@@ -567,22 +616,120 @@ async function renderTrip(id) {
     },
   });
 
-  // documents
+  // ------------------------------------------------------------ documents
   const docs = $('#docs');
-  function fileItem(f) {
-    const isImg = (f.type || '').startsWith('image/') && !/hei[cf]/.test(f.type);
-    const options = CATEGORIES.flatMap((c) => c.slots.map((s) => `<option value="${c.key}:${s.key}" ${c.key === f.category && s.key === f.slot ? 'selected' : ''}>${esc(c.title)}: ${esc(s.label)}</option>`)).join('');
-    return `<li class="file ${f.guessed ? 'is-guessed' : ''}" data-file="${f.id}">
-      <button class="file-thumb" data-act="view" aria-label="View ${esc(f.name)}">${isImg ? `<img data-thumb="${f.id}" alt="">` : icon('file')}<span class="ext">${esc((f.name.split('.').pop() || '').slice(0, 4))}</span></button>
-      <div class="file-info"><span class="file-name">${esc(f.name)}</span><span class="muted">${fmtSize(f.size || 0)}${f.guessed ? ', category guessed' : ''}</span></div>
-      <div class="file-actions">
-        <label class="move" title="Move to another item">${icon('move')}<span class="sr">Move to</span><select data-act-change="move">${options}</select></label>
-        <button class="btn-icon" data-act="view" title="View">${icon('eye')}<span class="sr">View</span></button>
+  const inboxEl = $('#inbox');
+  const isImgType = (f) => (f.type || '').startsWith('image/') && !/hei[cf]/.test(f.type || '');
+  const fileById = (id) => files.find((f) => f.id === id);
+  const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  const byName = (a, b) => collator.compare(a.name, b.name);
+
+  function currencyOptions(selected) {
+    const list = [...new Set([selected || 'EUR', ...COMMON_CURRENCIES])];
+    return list.map((c) => `<option ${c === (selected || 'EUR') ? 'selected' : ''}>${c}</option>`).join('');
+  }
+
+  function docRow(f) {
+    const inInbox = f.category === INBOX;
+    const sug = f.suggestion;
+    const suggested = sug?.category && sug?.slot ? `${sug.category}:${sug.slot}` : '';
+    const sel = inInbox ? (f.choice || suggested) : `${f.category}:${f.slot}`;
+    const thumb = f.hasThumb || isImgType(f) ? `<img data-thumb="${f.id}" alt="">` : icon('file');
+    let hint = '';
+    if (inInbox) {
+      if (f.pending) hint = 'Reading the document…';
+      else if (suggested) hint = `Suggested: ${esc(typeLabel(suggested))}${sug.reasons?.length ? ` (found “${sug.reasons.slice(0, 3).map(esc).join('”, “')}”)` : ''}.`;
+      else if (sug?.slot === 'bank') hint = 'Looks like a bank receipt. Choose the item it pays for.';
+      else if (sug?.hasText) hint = 'Could not tell what this is. Choose the type.';
+      else hint = 'No readable text (photo or scan). Choose the type.';
+    }
+    const metaLine = [f.date ? fmtDate(f.date) : '', Number(f.amount) > 0 ? `${money(Number(f.amount))} ${f.currency || 'EUR'}` : '', f.desc || '']
+      .filter(Boolean).map(esc).join(', ');
+    return `<li class="doc ${inInbox ? 'doc-inbox' : ''} ${f.pending ? 'is-pending' : ''}" data-file="${f.id}">
+      <button class="file-thumb" data-act="view" aria-label="View ${esc(f.name)}">${thumb}<span class="ext">${esc((f.name.split('.').pop() || '').slice(0, 4))}</span></button>
+      <div class="doc-main">
+        <div class="doc-name"><span class="file-name">${esc(f.name)}</span><span class="muted">${fmtSize(f.size || 0)}</span></div>
+        ${inInbox ? `<p class="doc-hint ${suggested ? 'has-suggestion' : ''}">${hint}</p>`
+          : `<button class="doc-meta" data-act="toggle" aria-expanded="false">${f.pending ? 'Reading the document…' : metaLine || 'Add date, amount and description'}</button>`}
+        <fieldset class="doc-fields ${inInbox ? '' : 'hidden'}" ${f.pending ? 'disabled' : ''}>
+          <label class="field field-type"><span>Type</span><select data-m="type">
+            ${inInbox ? `<option value="">Choose type…</option>` : ''}${typeOptions(sel)}</select></label>
+          <label class="field"><span>Date</span><input type="date" data-m="date" value="${esc(f.date || '')}"></label>
+          <label class="field"><span>Amount</span><input type="number" inputmode="decimal" min="0" step="0.01" data-m="amount" value="${f.amount ?? ''}"></label>
+          <label class="field"><span>Currency</span><select data-m="currency">${currencyOptions(f.currency)}</select></label>
+          <label class="field field-desc"><span>Description</span><input data-m="desc" value="${esc(f.desc || '')}" placeholder="e.g. Hotel Amigo, 3 nights"></label>
+        </fieldset>
+      </div>
+      <div class="doc-actions">
+        ${inInbox ? `<button class="btn btn-small btn-primary" data-act="file" ${!sel || f.pending ? 'disabled' : ''}>File</button>` : ''}
         <button class="btn-icon" data-act="remove-file" title="Remove">${icon('trash')}<span class="sr">Remove</span></button>
       </div>
     </li>`;
   }
 
+  // --- the To-sort tray
+  function renderInbox() {
+    const inbox = files.filter((f) => f.category === INBOX).sort(byName);
+    const ready = inbox.filter((f) => !f.pending && (f.choice || (f.suggestion?.category && f.suggestion?.slot)));
+    const reading = files.filter((f) => f.pending).length;
+    if (!inbox.length) {
+      inboxEl.innerHTML = files.length ? `<p class="muted inbox-done">${icon('check')} Every document is sorted. They are listed under Expenses and checklist.</p>` : '';
+    } else {
+      inboxEl.innerHTML = `
+        <div class="inbox-head">
+          <h3>To sort <span class="count">${inbox.length}</span></h3>
+          <span class="muted" role="status">${reading ? `Reading ${reading} document${reading === 1 ? '' : 's'}…` : 'Check each suggestion, correct it if needed, then file it.'}</span>
+          <button class="btn btn-primary" data-act="file-all" ${ready.length ? '' : 'disabled'}>${icon('check')} File ${ready.length === inbox.length ? 'all' : ready.length} with a type</button>
+        </div>
+        <ul class="docs">${inbox.map(docRow).join('')}</ul>`;
+    }
+    renderTripHint();
+    loadThumbs(inboxEl);
+  }
+
+  function refreshRow(id) {
+    const f = fileById(id);
+    const li = main.querySelector(`li[data-file="${id}"]`);
+    if (!f || !li) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = docRow(f);
+    const fresh = tmp.firstElementChild;
+    if (li.querySelector('.doc-fields:not(.hidden)') && f.category !== INBOX) {
+      fresh.querySelector('.doc-fields').classList.remove('hidden');
+      fresh.querySelector('.doc-meta')?.setAttribute('aria-expanded', 'true');
+    }
+    li.replaceWith(fresh);
+    loadThumbs(fresh);
+  }
+
+  // --- suggestions for the trip itself (dates, route) from boarding passes and tickets
+  function renderTripHint() {
+    const el = $('#tripHint');
+    const s = suggestTripFromDocs(files);
+    const can = {};
+    if (!trip.depart && s.depart) can.depart = s.depart;
+    if (!trip.return && s.return) can.return = s.return;
+    if (!trip.destCode && s.destCode) can.destCode = s.destCode;
+    if (s.origin && s.origin !== trip.origin && (!trip.origin || trip.origin === 'LCA')) can.origin = s.origin;
+    if (!Object.keys(can).length) { el.innerHTML = ''; return; }
+    const parts = [];
+    if (can.depart || can.return) parts.push(`${fmtDate(can.depart || trip.depart) || '…'} to ${fmtDate(can.return || trip.return) || '…'}`);
+    if (can.destCode || can.origin) parts.push(`${can.origin || trip.origin || '…'} → ${can.destCode || trip.destCode || '…'}`);
+    el.innerHTML = `<div class="callout">${icon('boarding')}<p>Your boarding passes and tickets suggest ${esc(parts.join(', '))}.</p>
+      <button class="btn btn-small" data-act="use-trip">Use for this trip</button></div>`;
+    el.querySelector('[data-act="use-trip"]').onclick = () => {
+      Object.assign(trip, can);
+      for (const k of Object.keys(can)) { const inp = $(`[data-f="${k}"]`); if (inp) inp.value = can[k]; }
+      $('[data-f="return"]').min = trip.depart || '';
+      const segs = trip.perDiem.segments;
+      if (segs.length === 1 && segs[0].nightsAuto !== false) segs[0].nights = tripNights(trip);
+      editor.render(); editor.refetchFx();
+      renderTripHint(); changed();
+      toast('Trip dates and route updated');
+    };
+  }
+
+  // --- the checklist (items with their slots and filed documents)
   function renderDocs() {
     docs.innerHTML = CATEGORIES.map((c) => {
       const na = !!trip.na[c.key];
@@ -592,6 +739,12 @@ async function renderTrip(id) {
       const stateTxt = na ? 'Not needed' : c.optional ? (catFiles.length ? `${catFiles.length} file${catFiles.length === 1 ? '' : 's'}` : 'Optional')
         : missing ? `${missing} missing` : 'Complete';
       const cur = exp.currency || 'EUR';
+      const cand = c.expense ? docsTotal(c.key) : null;
+      let expHint = '';
+      if (exp.auto && exp.source) expHint = `Filled in from the ${esc(exp.source)}.`;
+      else if (cand && !(Number(exp.amount) === cand.amount && cur === cand.currency)) {
+        expHint = `Documents total ${money(cand.amount)} ${esc(cand.currency)} (${esc(cand.source)}). <button class="link-btn" data-act="use-total">Use it</button>`;
+      }
       return `
       <div class="cat ${na ? 'is-na' : ''} ${c.optional ? 'is-optional' : ''} ${!na && !c.optional && !missing ? 'is-done' : ''}" data-cat="${c.key}">
         <div class="cat-head">
@@ -604,52 +757,200 @@ async function renderTrip(id) {
           ${c.expense ? `
           <div class="exp">
             <label class="field"><span>Amount paid</span><input type="number" inputmode="decimal" min="0" step="0.01" data-exp="amount" value="${esc(exp.amount ?? '')}"></label>
-            <label class="field"><span>Currency</span><select data-exp="currency">${[...new Set([cur, ...COMMON_CURRENCIES])].map((x) => `<option ${x === cur ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+            <label class="field"><span>Currency</span><select data-exp="currency">${currencyOptions(cur)}</select></label>
             <label class="field ${cur === 'EUR' ? 'hidden' : ''}" data-fxwrap><span>EUR per 1 ${esc(cur)}</span><input type="number" inputmode="decimal" min="0" step="0.00001" data-exp="eurRate" value="${exp.eurRate ? Number(exp.eurRate).toFixed(5) : ''}"></label>
             <label class="field exp-note"><span>Note</span><input data-exp="note" value="${esc(exp.note ?? '')}" placeholder="optional"></label>
+            ${expHint ? `<p class="exp-hint muted">${expHint}</p>` : ''}
           </div>` : ''}
           ${c.slots.map((s) => {
-            const list = catFiles.filter((f) => f.slot === s.key);
+            const list = catFiles.filter((f) => f.slot === s.key).sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || byName(a, b));
             return `<div class="slot ${list.length ? 'has-files' : ''}" data-slot="${s.key}">
               <div class="slot-head">
                 <h4>${esc(s.label)}</h4>
                 <label class="btn btn-small btn-add">${icon('upload')} Add<input type="file" multiple accept="${ACCEPT}" data-upload class="sr"></label>
               </div>
-              ${list.length ? `<ul class="files">${list.map(fileItem).join('')}</ul>` : `<p class="drop-hint">Drop PDFs or photos here, or use Add.</p>`}
+              ${list.length ? `<ul class="docs">${list.map(docRow).join('')}</ul>` : `<p class="drop-hint">Nothing yet. File it from the documents above, or drop it here.</p>`}
             </div>`;
           }).join('')}
         </div>`}
       </div>`;
     }).join('');
-    loadThumbs();
+    loadThumbs(docs);
   }
 
-  async function loadThumbs() {
-    for (const img of $$('img[data-thumb]', docs)) {
-      const f = await db.getFile(img.dataset.thumb);
-      if (f?.blob) img.src = trackUrl(URL.createObjectURL(f.blob));
+  const renderAllDocs = () => { renderInbox(); renderDocs(); };
+
+  // --- thumbnails (generated once, stored with the document)
+  const thumbQueue = [];
+  let thumbBusy = false;
+  async function loadThumbs(root) {
+    for (const img of $$('img[data-thumb]:not([data-loaded])', root)) {
+      img.dataset.loaded = '1';
+      const rec = await db.getFile(img.dataset.thumb);
+      const src = rec?.thumb || (isImgType(rec || {}) ? rec.blob : null);
+      if (src) img.src = trackUrl(URL.createObjectURL(src));
     }
+    // PDFs from older versions or imports have no thumbnail yet
+    files.filter((f) => !f.hasThumb && !f.pending && !f.noThumb && /pdf$/i.test(f.type || f.name)).forEach((f) => { if (!thumbQueue.includes(f.id)) thumbQueue.push(f.id); });
+    if (thumbBusy) return;
+    thumbBusy = true;
+    while (thumbQueue.length) {
+      const id = thumbQueue.shift();
+      const rec = await db.getFile(id);
+      const t = rec ? await thumbnailOnly(rec) : null;
+      const f = fileById(id);
+      if (!f) continue;
+      if (t) { await db.updateFile(id, { thumb: t }); f.hasThumb = true; refreshRow(id); }
+      else f.noThumb = true;
+    }
+    thumbBusy = false;
   }
 
-  async function addFiles(fileList, category, slot) {
-    const list = [...fileList];
-    if (!list.length) return;
-    await db.requestPersistence();
-    for (const file of list) {
-      const blob = new Blob([await file.arrayBuffer()], { type: file.type || 'application/octet-stream' });
-      const rec = { id: db.uid(), tripId: trip.id, category, slot, name: file.name, type: blob.type, size: blob.size, addedAt: new Date().toISOString(), blob };
-      await db.putFile(rec);
-      const { blob: _b, ...meta } = rec;
-      files.push(meta);
+  // --- reading new documents one by one
+  let reading = false;
+  async function processPending() {
+    if (reading) return;
+    reading = true;
+    try {
+      for (let f = files.find((x) => x.pending); f; f = files.find((x) => x.pending)) {
+        const rec = await db.getFile(f.id);
+        if (!rec) { files = files.filter((x) => x.id !== f.id); continue; }
+        let res;
+        try { res = await analyze(rec, trip); } catch { res = { thumb: null, suggestion: classify({ name: rec.name }) }; }
+        const sg = res.suggestion;
+        const patch = {
+          pending: false, suggestion: sg, thumb: res.thumb || rec.thumb || null,
+          date: rec.date || sg.date || '', amount: rec.amount ?? sg.amount ?? null,
+          currency: rec.currency || sg.currency || '', desc: rec.desc || sg.desc || '',
+        };
+        const meta = await db.updateFile(f.id, patch);
+        Object.assign(f, meta, { hasThumb: !!patch.thumb });
+        if (f.category === INBOX) {
+          const head = inboxEl.querySelector('.inbox-head');
+          if (head) { renderInboxHeadOnly(); refreshRow(f.id); } else renderInbox();
+        } else refreshRow(f.id);
+      }
+    } finally {
+      reading = false;
+      renderInbox();
+      await syncExpenses();
+      renderDocs(); refresh();
     }
-    trip.updatedAt = new Date().toISOString();
-    await db.putTrip(trip);
+  }
+  function renderInboxHeadOnly() {
+    const inbox = files.filter((f) => f.category === INBOX);
+    const ready = inbox.filter((f) => !f.pending && (f.choice || (f.suggestion?.category && f.suggestion?.slot)));
+    const left = files.filter((f) => f.pending).length;
+    const status = inboxEl.querySelector('.inbox-head [role="status"]');
+    if (status) status.textContent = left ? `Reading ${left} document${left === 1 ? '' : 's'}…` : 'Check each suggestion, correct it if needed, then file it.';
+    const btn = inboxEl.querySelector('[data-act="file-all"]');
+    if (btn) { btn.disabled = !ready.length; btn.lastChild.textContent = ` File ${ready.length === inbox.length ? 'all' : ready.length} with a type`; }
+  }
+
+  async function addFiles(fileList, category = INBOX, slot = INBOX) {
+    const added = await storeDocuments(trip.id, fileList, category, slot);
+    if (!added.length) return;
+    files.push(...added);
+    renderAllDocs(); refresh();
+    toast(category === INBOX ? `Added ${added.length} document${added.length === 1 ? '' : 's'} to sort` : `Added ${added.length} file${added.length === 1 ? '' : 's'} to ${CAT[category].title}`);
+    processPending();
+  }
+
+  // --- amounts paid, worked out from the documents' amounts
+  function docsTotal(catKey) {
+    const docsIn = files.filter((f) => f.category === catKey && Number(f.amount) > 0);
+    if (!docsIn.length) return null;
+    const bank = docsIn.filter((f) => f.slot === 'bank'), inv = docsIn.filter((f) => f.slot === 'invoice');
+    const pick = bank.length ? bank : inv.length ? inv : docsIn;
+    const cur = pick[0].currency || 'EUR';
+    if (pick.some((f) => (f.currency || 'EUR') !== cur)) return null;
+    const label = CAT[catKey].slots.find((s) => s.key === pick[0].slot)?.label || 'documents';
+    return { amount: Math.round(pick.reduce((s, f) => s + Number(f.amount), 0) * 100) / 100, currency: cur, source: label.toLowerCase() };
+  }
+
+  async function applyTotal(catKey, cand, auto) {
+    const exp = (trip.expenses[catKey] ||= {});
+    Object.assign(exp, { amount: cand.amount, currency: cand.currency, auto, source: auto ? cand.source : undefined });
+    if (cand.currency === 'EUR') exp.eurRate = null;
+    else if (!exp.eurRate) { try { exp.eurRate = (await eurRate(cand.currency, trip.depart)).rate; } catch { /* entered by hand later */ } }
+  }
+
+  async function syncExpenses() {
+    let touched = false;
+    for (const c of CATEGORIES.filter((x) => x.expense && !trip.na[x.key])) {
+      const exp = trip.expenses[c.key];
+      const empty = !exp || exp.amount === '' || exp.amount === null || exp.amount === undefined;
+      const cand = docsTotal(c.key);
+      if (cand && (empty || exp.auto)) {
+        if (!exp || exp.amount !== cand.amount || exp.currency !== cand.currency) { await applyTotal(c.key, cand, true); touched = true; }
+      } else if (!cand && exp?.auto) {
+        Object.assign(exp, { amount: '', auto: false, source: undefined }); touched = true;
+      }
+    }
+    if (touched) changed();
+  }
+
+  async function fileDocs(ids) {
+    for (const id of ids) {
+      const f = fileById(id);
+      const v = f.choice || `${f.suggestion?.category}:${f.suggestion?.slot}`;
+      const [category, slot] = v.split(':');
+      if (!CAT[category]) continue;
+      Object.assign(f, await db.updateFile(id, { category, slot, choice: null }));
+    }
+    renderAllDocs();
+    await syncExpenses();
     renderDocs(); refresh();
-    toast(`Added ${list.length} file${list.length === 1 ? '' : 's'} to ${CAT[category].title}`);
   }
 
-  docs.addEventListener('change', async (e) => {
+  // --- events (shared by the tray and the checklist)
+  const pendingPatch = new Map(), saveTimers = new Map();
+  function scheduleSave(id) {
+    clearTimeout(saveTimers.get(id));
+    saveTimers.set(id, setTimeout(async () => {
+      const patch = pendingPatch.get(id);
+      pendingPatch.delete(id); saveTimers.delete(id);
+      const f = fileById(id);
+      if (!f || !patch) return;
+      Object.assign(f, await db.updateFile(id, patch));
+      await syncExpenses();
+      const metaBtn = main.querySelector(`li[data-file="${id}"] .doc-meta`);
+      if (metaBtn) {
+        metaBtn.textContent = [f.date ? fmtDate(f.date) : '', Number(f.amount) > 0 ? `${money(Number(f.amount))} ${f.currency || 'EUR'}` : '', f.desc || '']
+          .filter(Boolean).join(', ') || 'Add date, amount and description';
+      }
+      if (f.category !== INBOX) renderExpHints();
+      refresh();
+    }, 400));
+  }
+  function renderExpHints() {
+    // keep the checklist's amount fields in step without re-rendering rows being edited
+    for (const catEl of $$('[data-cat]', docs)) {
+      const ck = catEl.dataset.cat, exp = trip.expenses[ck];
+      const amt = catEl.querySelector('[data-exp="amount"]');
+      if (amt && amt !== document.activeElement && exp) amt.value = exp.amount ?? '';
+    }
+  }
+
+  async function onChange(e) {
     const el = e.target;
+    if (el.matches('[data-intake]')) { await addFiles(el.files); el.value = ''; return; }
+    const li = el.closest('[data-file]');
+    if (li && el.dataset.m === 'type') {
+      const id = li.dataset.file, f = fileById(id);
+      if (f.category === INBOX) {
+        Object.assign(f, await db.updateFile(id, { choice: el.value || null }));
+        li.querySelector('[data-act="file"]').disabled = !el.value;
+        renderInboxHeadOnly();
+      } else {
+        const [category, slot] = el.value.split(':');
+        Object.assign(f, await db.updateFile(id, { category, slot }));
+        renderDocs(); await syncExpenses(); renderDocs(); refresh();
+        toast(`Moved to ${CAT[category].title}`);
+      }
+      return;
+    }
+    if (li && el.dataset.m === 'currency') { onMetaInput(e); return; }
     const catEl = el.closest('[data-cat]');
     if (!catEl) return;
     const ck = catEl.dataset.cat;
@@ -657,83 +958,107 @@ async function renderTrip(id) {
       await addFiles(el.files, ck, el.closest('[data-slot]').dataset.slot);
       el.value = '';
     } else if (el.matches('[data-na]')) {
-      trip.na[ck] = el.checked;
-      if (!el.checked) delete trip.na[ck];
+      if (el.checked) trip.na[ck] = true; else delete trip.na[ck];
       renderDocs(); changed();
     } else if (el.matches('[data-exp="currency"]')) {
       const exp = (trip.expenses[ck] ||= {});
-      exp.currency = el.value;
+      exp.currency = el.value; exp.auto = false;
       exp.eurRate = el.value === 'EUR' ? null : exp.eurRate;
       const wrap = catEl.querySelector('[data-fxwrap]');
       wrap.classList.toggle('hidden', el.value === 'EUR');
       wrap.querySelector('span').textContent = `EUR per 1 ${el.value}`;
       if (el.value !== 'EUR') {
-        try {
-          const r = await eurRate(el.value, trip.depart);
-          exp.eurRate = r.rate;
-          wrap.querySelector('input').value = r.rate.toFixed(5);
-        } catch { toast(`No exchange rate for ${el.value}. Enter it by hand.`, { error: true }); }
+        try { const r = await eurRate(el.value, trip.depart); exp.eurRate = r.rate; wrap.querySelector('input').value = r.rate.toFixed(5); }
+        catch { toast(`No exchange rate for ${el.value}. Enter it by hand.`, { error: true }); }
       }
       changed();
-    } else if (el.matches('[data-act-change="move"]')) {
-      const [category, slot] = el.value.split(':');
-      const id = el.closest('[data-file]').dataset.file;
-      const rec = await db.getFile(id);
-      Object.assign(rec, { category, slot, guessed: false });
-      await db.putFile(rec);
-      Object.assign(files.find((f) => f.id === id), { category, slot, guessed: false });
-      renderDocs(); refresh();
-      toast(`Moved to ${CAT[category].title}`);
     }
-  });
+  }
 
-  docs.addEventListener('input', (e) => {
+  function onMetaInput(e) {
+    const el = e.target, li = el.closest('[data-file]');
+    const k = el.dataset.m;
+    if (!li || !k || k === 'type') return;
+    const id = li.dataset.file;
+    const v = k === 'amount' ? (el.value === '' ? null : Number(el.value)) : el.value;
+    pendingPatch.set(id, { ...(pendingPatch.get(id) || {}), [k]: v });
+    Object.assign(fileById(id), { [k]: v });
+    scheduleSave(id);
+  }
+
+  for (const root of [docs, inboxEl, $('#intake')]) root.addEventListener('change', onChange);
+  for (const root of [docs, inboxEl]) root.addEventListener('input', (e) => {
+    if (e.target.dataset.m) return onMetaInput(e);
     const el = e.target;
     if (!el.dataset.exp || el.dataset.exp === 'currency') return;
     const ck = el.closest('[data-cat]').dataset.cat;
     const exp = (trip.expenses[ck] ||= { currency: 'EUR' });
     exp[el.dataset.exp] = el.dataset.exp === 'note' ? el.value : (el.value === '' ? '' : Number(el.value));
+    if (el.dataset.exp === 'amount') { exp.auto = false; delete exp.source; }
     changed();
   });
 
-  docs.addEventListener('click', async (e) => {
+  async function onClick(e) {
     const b = e.target.closest('[data-act]');
     if (!b) return;
     const id = b.closest('[data-file]')?.dataset.file;
-    if (b.dataset.act === 'view') viewFile(id);
-    if (b.dataset.act === 'remove-file') {
-      const f = files.find((x) => x.id === id);
+    const act = b.dataset.act;
+    if (act === 'view') viewFile(id);
+    else if (act === 'toggle') {
+      const fields = b.closest('.doc').querySelector('.doc-fields');
+      const open = fields.classList.toggle('hidden') === false;
+      b.setAttribute('aria-expanded', String(open));
+      if (open) fields.querySelector('input[data-m="date"]').focus();
+    } else if (act === 'file') {
+      await fileDocs([id]);
+      toast(`Filed under ${CAT[fileById(id).category].title}`);
+    } else if (act === 'file-all') {
+      const ids = files.filter((f) => f.category === INBOX && !f.pending && (f.choice || (f.suggestion?.category && f.suggestion?.slot))).map((f) => f.id);
+      await fileDocs(ids);
+      toast(`Filed ${ids.length} document${ids.length === 1 ? '' : 's'}`);
+    } else if (act === 'use-total') {
+      const ck = b.closest('[data-cat]').dataset.cat;
+      await applyTotal(ck, docsTotal(ck), true);
+      renderDocs(); changed();
+    } else if (act === 'remove-file') {
+      const f = fileById(id);
       dangerDialog({
         title: `Remove ${f.name}?`,
-        body: `This deletes the file from ${esc(CAT[f.category]?.title || '')} on this device.`,
+        body: `This deletes the file${f.category !== INBOX ? ` from ${esc(CAT[f.category]?.title || '')}` : ''} on this device.`,
         confirmLabel: 'Remove file',
         tripId: trip.id,
         onConfirm: async () => {
           await db.deleteFile(id);
           files = files.filter((x) => x.id !== id);
-          renderDocs(); refresh();
+          renderAllDocs(); await syncExpenses(); renderDocs(); refresh();
           toast(`Removed ${f.name}`);
         },
       });
     }
-  });
+  }
+  docs.addEventListener('click', onClick);
+  inboxEl.addEventListener('click', onClick);
 
-  // drag & drop onto a slot
-  docs.addEventListener('dragover', (e) => {
-    const slot = e.target.closest('.slot');
-    if (!slot) return;
-    e.preventDefault();
-    $$('.slot.is-over', docs).forEach((s) => s !== slot && s.classList.remove('is-over'));
-    slot.classList.add('is-over');
-  });
-  docs.addEventListener('dragleave', (e) => { const s = e.target.closest('.slot'); if (s && !s.contains(e.relatedTarget)) s.classList.remove('is-over'); });
-  docs.addEventListener('drop', (e) => {
-    const slot = e.target.closest('.slot');
-    if (!slot) return;
-    e.preventDefault();
-    slot.classList.remove('is-over');
-    addFiles(e.dataTransfer.files, slot.closest('[data-cat]').dataset.cat, slot.dataset.slot);
-  });
+  // drag & drop: onto the intake area (to sort) or onto a checklist slot (filed there)
+  function dropTarget(e) { return e.target.closest('.slot, .intake'); }
+  for (const root of [docs, $('#intake')]) {
+    root.addEventListener('dragover', (e) => {
+      const t = dropTarget(e);
+      if (!t) return;
+      e.preventDefault();
+      $$('.is-over').forEach((s) => s !== t && s.classList.remove('is-over'));
+      t.classList.add('is-over');
+    });
+    root.addEventListener('dragleave', (e) => { const t = dropTarget(e); if (t && !t.contains(e.relatedTarget)) t.classList.remove('is-over'); });
+    root.addEventListener('drop', (e) => {
+      const t = dropTarget(e);
+      if (!t) return;
+      e.preventDefault();
+      t.classList.remove('is-over');
+      if (t.classList.contains('intake')) addFiles(e.dataTransfer.files);
+      else addFiles(e.dataTransfer.files, t.closest('[data-cat]').dataset.cat, t.dataset.slot);
+    });
+  }
 
   $('#printBtn').addEventListener('click', async () => {
     const all = await db.getFileMeta(trip.id);
@@ -755,8 +1080,9 @@ async function renderTrip(id) {
     });
   });
 
-  renderDocs();
+  renderAllDocs();
   refresh();
+  processPending();
 }
 
 async function viewFile(id) {
