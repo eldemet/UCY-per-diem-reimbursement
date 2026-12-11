@@ -9,9 +9,10 @@ import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights
 import { summaryHtml, setSummaryLogos } from './summary.js';
 import { exportZip, readZip, storeImport, conflicts, download } from './zip.js';
 import { buildPackage, printPdf } from './package.js';
+import { initInstall, onInstallChange, isStandalone, device, installOffered, promptInstall, appUrl, qrSvg } from './install.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,7 +22,8 @@ const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max
 const eur = (n) => (n === null || n === undefined) ? '—' : '€' + money(n);
 const ACCEPT = 'application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic,.webp';
 
-const state = { schedules: [], splits: DEFAULT_SPLITS, highlight: new Set(), installPrompt: null };
+const state = { schedules: [], splits: DEFAULT_SPLITS, highlight: new Set() };
+initInstall(); // as early as possible, so the browser's install offer is not missed
 const main = $('#main');
 let objectUrls = [];
 const trackUrl = (u) => { objectUrls.push(u); return u; };
@@ -38,7 +40,6 @@ async function init() {
   loadSummaryLogos();
   window.addEventListener('hashchange', route);
   $('#importInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importZipFlow(f); });
-  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); state.installPrompt = e; });
   registerSW();
   route();
 }
@@ -254,8 +255,12 @@ async function renderTrips() {
         <button class="btn" id="newTrip">${icon('plus')} New trip</button>
         <button class="btn" id="importBtn">${icon('upload')} Import ZIP</button>
         ${trips.length ? `<button class="btn" id="exportBtn">${icon('zip')} Export all</button>` : ''}
+        ${installOffered() ? `<button class="btn" data-install>${icon('phone')} Install app</button>` : ''}
       </div>
     </div>
+    ${installOffered() && device().mobile && !localStorage.getItem('perdiem-install-dismissed') ? `
+      <div class="callout callout-install">${icon('phone')}<p><b>Install the app on this phone.</b> It opens from your home screen, works offline, and keeps your trips on the phone.</p>
+        <div class="page-actions"><button class="btn btn-small btn-primary" data-install>Install</button><button class="btn btn-small btn-ghost" id="installLater">Not now</button></div></div>` : ''}
     ${stale ? `<div class="callout callout-warn">${icon('warn')}<p>Your documents live only in this browser. ${last ? `Last export: ${fmtDate(last.slice(0, 10))}.` : 'They have never been exported.'} Export a ZIP from time to time as a backup.</p><button class="btn btn-small" id="bannerExport">Export all</button></div>` : ''}
     ${trips.length ? `<div class="pass-list">${trips.map((t) => passHtml(t, byTrip.get(t.id) || [])).join('')}</div>` : `
       <div class="empty">
@@ -289,6 +294,8 @@ async function renderTrips() {
   $('#importBtn')?.addEventListener('click', () => $('#importInput').click());
   $('[data-import]')?.addEventListener('click', () => $('#importInput').click());
   $('#exportBtn')?.addEventListener('click', () => exportFlow());
+  $$('[data-install]').forEach((b) => b.addEventListener('click', installDialog));
+  $('#installLater')?.addEventListener('click', (e) => { localStorage.setItem('perdiem-install-dismissed', '1'); e.target.closest('.callout').remove(); });
   $('#bannerExport')?.addEventListener('click', async () => { await exportFlow(); renderTrips(); });
 }
 
@@ -1369,7 +1376,7 @@ async function renderSettings() {
     <section class="block" aria-labelledby="h-about">
       <h2 id="h-about">About</h2>
       <p>Per diem &amp; claims ${APP_VERSION}. Works offline once loaded. Nothing is uploaded: trips and documents stay in this browser until you export them. Exchange rates come from the ECB (via frankfurter.dev) or open.er-api.com, and can always be typed in by hand.</p>
-      ${state.installPrompt ? `<button class="btn" id="installBtn">Install as an app</button>` : ''}
+      ${installOffered() ? `<button class="btn" data-install>${icon('phone')} Install on this device or your phone</button>` : '<p class="muted">Installed: you are using the app version.</p>'}
     </section>
   </div>`;
 
@@ -1408,7 +1415,7 @@ async function renderSettings() {
   $('#setExport').addEventListener('click', () => exportFlow());
   $('#setImport').addEventListener('click', () => $('#importInput').click());
   $('#persistBtn')?.addEventListener('click', async () => { const ok = await db.requestPersistence(); toast(ok ? 'The browser will keep your data.' : 'The browser declined. Installing the app usually helps.'); renderSettings(); });
-  $('#installBtn')?.addEventListener('click', async () => { state.installPrompt.prompt(); await state.installPrompt.userChoice; state.installPrompt = null; renderSettings(); });
+  $$('[data-install]').forEach((b) => b.addEventListener('click', installDialog));
   $('#wipe').addEventListener('click', async () => {
     const files = await db.getAllFiles();
     dangerDialog({
@@ -1425,6 +1432,69 @@ async function renderSettings() {
     });
   });
 }
+
+// ---------------------------------------------------------------- install
+async function installDialog() {
+  const d = device();
+  const url = appUrl();
+  let here = '';
+  if (isStandalone()) {
+    here = '<p>The app is already installed on this device.</p>';
+  } else if (d.canPrompt) {
+    here = `<p>Install Per diem &amp; claims on this ${d.mobile ? 'phone' : 'computer'}. It opens from ${d.mobile ? 'the home screen' : 'the dock, taskbar or start menu'} in its own window and works offline.</p>
+      <p><button class="btn btn-primary" data-act="native">${icon('download')} Install now</button></p>`;
+  } else if (d.ios) {
+    here = `<ol class="steps">
+        <li>Tap the Share button ${icon('share', 'inline-ico')} ${d.browser === 'safari' ? 'in Safari’s toolbar (at the bottom on iPhone, at the top on iPad).' : 'in the address bar or the browser’s menu.'}</li>
+        <li>Scroll down the list and tap <b>Add to Home Screen</b>.</li>
+        <li>Tap <b>Add</b>. The app appears on your home screen and works offline.</li>
+      </ol>
+      ${d.browser === 'safari' ? '' : '<p class="muted">If Add to Home Screen is not in the list, open this page in Safari and try again.</p>'}`;
+  } else if (d.android) {
+    here = `<ol class="steps">
+        <li>Open the browser menu ${icon('dots', 'inline-ico')} (top right, or bottom right in Samsung Internet).</li>
+        <li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li>
+        <li>Confirm. The app appears on your home screen and works offline.</li>
+      </ol>`;
+  } else if (d.browser === 'safari') {
+    here = '<p>To install it on this Mac, choose <b>File → Add to Dock</b> in Safari.</p>';
+  } else if (d.browser === 'firefox') {
+    here = '<p>Firefox cannot install web apps on a computer. Open this page in Chrome or Edge to install it here, or install it on your phone.</p>';
+  } else {
+    here = '<p>Use the install button in the address bar, or the browser menu’s <b>Install</b> option, to add it to this computer.</p>';
+  }
+  const phone = d.mobile ? '' : `
+    <div class="install-phone">
+      <div class="qr-box" data-qr><span class="muted">Making QR code…</span></div>
+      <div>
+        <h3>On your phone</h3>
+        <p>Point the phone’s camera at this code to open the app, then choose <b>Install</b> (Android) or <b>Share → Add to Home Screen</b> (iPhone).</p>
+        <p class="muted install-url">${esc(url)}</p>
+        <button class="btn btn-small" data-act="copy">Copy link</button>
+      </div>
+    </div>`;
+  const { dlg } = openDialog(`
+    <h2>Install the app</h2>
+    ${phone ? '<h3 class="install-sub">On this computer</h3>' : ''}
+    ${here}
+    ${phone}
+    <div class="callout">${icon('file')}<p>Trips and documents stay on the device where you add them. To move a trip between your phone and computer, use <b>Export trip as ZIP</b> on one and <b>Import ZIP</b> on the other.</p></div>
+    <div class="dlg-actions"><button class="btn btn-ghost" data-act="cancel">Close</button></div>`, {
+    wide: false,
+    onAction: async (act, b, close) => {
+      if (act === 'native') {
+        const outcome = await promptInstall();
+        if (outcome === 'accepted') { close(); toast('Installing the app…'); }
+        else if (outcome === 'unavailable') toast('This browser is not offering to install right now. Use its menu instead.', { error: true });
+      } else if (act === 'copy') {
+        try { await navigator.clipboard.writeText(url); b.textContent = 'Link copied'; } catch { b.textContent = 'Copy failed'; }
+      }
+    },
+  });
+  const box = dlg.querySelector('[data-qr]');
+  if (box) { try { box.innerHTML = await qrSvg(url); } catch { box.innerHTML = '<span class="muted">QR code unavailable offline.</span>'; } }
+}
+onInstallChange(() => { if (!location.hash || location.hash === '#/' || location.hash === '#/settings') route(); });
 
 // ---------------------------------------------------------------- service worker
 function registerSW() {

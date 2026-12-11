@@ -50,7 +50,7 @@ How the claim is worked out:
    ```
 3. In the repository, open **Settings → Pages** and set **Source: GitHub Actions**.
 4. Every push to `main` runs `.github/workflows/pages.yml`, which runs the tests and publishes the site. The address appears in the Actions run and under Settings → Pages, typically `https://<you>.github.io/perdiem-pwa/`.
-5. Open that address on your phone or laptop and use **Install** (Chrome/Edge) or **Share → Add to Home Screen** (Safari) to install it as an app. After the first visit it works offline.
+5. Open that address and press **Install app** on the Trips screen. On a computer it shows a QR code to open the app on your phone; on Android, Chrome and Edge it opens the browser's install dialog; on iPhone and iPad it shows the **Share → Add to Home Screen** steps. After the first visit it works offline.
 
 To try it locally: `python3 -m http.server 8000` in this folder, then open http://localhost:8000.
 
@@ -84,6 +84,7 @@ js/rates.js, data/           rate schedules, CSV import/export
 js/fx.js                     exchange rates
 js/db.js                     IndexedDB storage
 js/zip.js                    ZIP export/import (JSZip, vendored)
+js/install.js                install on phone/computer, QR code (qrcode-generator, vendored)
 js/package.js                claim package PDF (pdf-lib + fontkit, vendored, loaded on demand)
 js/categories.js             document categories (items and slots)
 js/classify.js               suggestions from file name and text: type, date, amount, route (pure, tested)
@@ -91,4 +92,4 @@ js/suggest.js                PDF text and thumbnails with pdf.js (vendored, load
 sw.js, manifest.webmanifest  offline support and install
 ```
 
-Third-party: JSZip (MIT or GPLv3, `vendor/`), pdf.js 4.10 (Apache 2.0, `vendor/pdfjs/`), pdf-lib 1.17 and @pdf-lib/fontkit (MIT, `vendor/pdf-lib/`), Barlow and Source Sans 3 fonts (SIL Open Font License, `fonts/`). The UCY and KIOS logos belong to their institutions.
+Third-party: JSZip (MIT or GPLv3, `vendor/`), pdf.js 4.10 (Apache 2.0, `vendor/pdfjs/`), pdf-lib 1.17 and @pdf-lib/fontkit (MIT, `vendor/pdf-lib/`), qrcode-generator (MIT, `vendor/qrcode/`), Barlow and Source Sans 3 fonts (SIL Open Font License, `fonts/`). The UCY and KIOS logos belong to their institutions.
