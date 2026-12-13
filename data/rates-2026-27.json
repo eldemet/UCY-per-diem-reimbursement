@@ -1,10 +1,30 @@
 {
  "id": "CY-MOF-2026-03",
  "title": "Cyprus Ministry of Finance – Daily Subsistence Allowance Rates",
- "source": "Circular No. 1786, 24 Feb 2026 (Public Administration & Personnel Dept., ref. ΤΔΔΠ 13.12.004.001)",
+ "source": "Circular No. 1786 of 24 Feb 2026, via the data.gov.cy open data (checked against the circular; ref. ΤΔΔΠ 13.12.004.001)",
  "url": "https://www.mof.gov.cy/mof/papd/papd.nsf/All/CE7F319209BF8CD4C2258DA900283896?OpenDocument",
+ "data": {
+  "file": "data/official/subsistence-2026-27.csv",
+  "sha256": "f0984ba402f56dda9a26764d692a5c9c19a0fa63c2278af6d54ed2a52b20c716",
+  "dataset": "https://www.data.gov.cy/el/dataset/pinakas-epidomatos-syntirisis-exoterikoy"
+ },
  "validFrom": "2026-03-01",
  "validTo": "2027-02-28",
+ "corrections": [
+  "Argentina, Neuquen: Circular No. 1786 prints ARS 385,700; the open-data CSV has 387,500.",
+  "Aruba, All areas: ANG → AWG (Aruban florin)",
+  "Bulgaria, Sofia: BGN → EUR (Bulgaria uses the euro; the circular gives these rates in euro)",
+  "Bulgaria, Burgas, Plovdiv, Varna: BGN → EUR (Bulgaria uses the euro; the circular gives these rates in euro)",
+  "Bulgaria, Elsewhere: BGN → EUR (Bulgaria uses the euro; the circular gives these rates in euro)",
+  "France, New Caledonia, All areas: CFPF → XPF (CFP franc)",
+  "Netherlands Antilles, Sint Maarten: ANG → XCG (as in the circular)",
+  "Sierra Leone, Freetown: SLL → SLE (the redenominated leone, as the amounts are)",
+  "Sierra Leone, Elsewhere: SLL → SLE (the redenominated leone, as the amounts are)",
+  "Tanzania, United Republic of, Dar es Salaam: KES → TZS (Tanzanian shilling, not Kenyan)",
+  "Tanzania, United Republic of, Mwanza: KES → TZS (Tanzanian shilling, not Kenyan)",
+  "Tanzania, United Republic of, Zanzibar, Stonetown: KES → TZS (Tanzanian shilling, not Kenyan)",
+  "Tanzania, United Republic of, Elsewhere: KES → TZS (Tanzanian shilling, not Kenyan)"
+ ],
  "countries": [
   {
    "country": "Afghanistan",
@@ -23,7 +43,7 @@
   },
   {
    "country": "Albania",
-   "currency": "Lek(e)",
+   "currency": "Lek",
    "iso": "ALL",
    "locations": [
     {
@@ -113,16 +133,16 @@
      "amount": 505400
     },
     {
+     "name": "Ushuaia",
+     "amount": 418950
+    },
+    {
      "name": "Mendoza",
      "amount": 567150
     },
     {
      "name": "Neuquen",
      "amount": 385700
-    },
-    {
-     "name": "Ushuaia",
-     "amount": 418950
     },
     {
      "name": "Elsewhere",
@@ -338,12 +358,12 @@
      "amount": 1112
     },
     {
-     "name": "Cochabamba",
-     "amount": 618
-    },
-    {
      "name": "Santa Cruz",
      "amount": 789
+    },
+    {
+     "name": "Cochabamba",
+     "amount": 618
     },
     {
      "name": "Elsewhere",
@@ -384,16 +404,12 @@
      "amount": 2926
     },
     {
-     "name": "Elsewhere",
-     "amount": 2119
+     "name": "Kasane",
+     "amount": 3534
     },
     {
      "name": "Francistown",
      "amount": 2508
-    },
-    {
-     "name": "Kasane",
-     "amount": 3534
     },
     {
      "name": "Maun",
@@ -402,6 +418,10 @@
     {
      "name": "Palapye",
      "amount": 2223
+    },
+    {
+     "name": "Elsewhere",
+     "amount": 2119
     }
    ]
   },
@@ -415,12 +435,12 @@
      "amount": 950
     },
     {
-     "name": "Rio De Janeiro",
-     "amount": 1197
-    },
-    {
      "name": "Sao Paulo",
      "amount": 1235
+    },
+    {
+     "name": "Rio De Janeiro",
+     "amount": 1197
     },
     {
      "name": "Elsewhere",
@@ -547,20 +567,20 @@
      "amount": 513
     },
     {
-     "name": "Calgary",
-     "amount": 387
+     "name": "Toronto",
+     "amount": 513
     },
     {
      "name": "Montreal",
      "amount": 467
     },
     {
-     "name": "Toronto",
+     "name": "Vancouver",
      "amount": 513
     },
     {
-     "name": "Vancouver",
-     "amount": 513
+     "name": "Calgary",
+     "amount": 387
     },
     {
      "name": "Elsewhere",
@@ -710,32 +730,32 @@
      "amount": 508250
     },
     {
-     "name": "Barranquilla",
-     "amount": 492100
-    },
-    {
-     "name": "Bucaramanga",
-     "amount": 403750
-    },
-    {
-     "name": "Buenaventura",
-     "amount": 391400
+     "name": "Cartagena",
+     "amount": 667850
     },
     {
      "name": "Cali",
      "amount": 551950
     },
     {
-     "name": "Cartagena",
-     "amount": 667850
+     "name": "Santa Marta",
+     "amount": 812250
+    },
+    {
+     "name": "Bucaramanga",
+     "amount": 403750
     },
     {
      "name": "Medellin",
      "amount": 636500
     },
     {
-     "name": "Santa Marta",
-     "amount": 812250
+     "name": "Barranquilla",
+     "amount": 492100
+    },
+    {
+     "name": "Buenaventura",
+     "amount": 391400
     },
     {
      "name": "Elsewhere",
@@ -787,28 +807,28 @@
      "amount": 487350
     },
     {
-     "name": "Bandundu",
-     "amount": 304000
-    },
-    {
-     "name": "Bukavu, Goma",
-     "amount": 419900
-    },
-    {
-     "name": "Kananga",
-     "amount": 352450
-    },
-    {
-     "name": "Lubumbashi",
-     "amount": 449350
+     "name": "Mbuji-Mayi",
+     "amount": 369550
     },
     {
      "name": "Matadi",
      "amount": 386650
     },
     {
-     "name": "Mbuji-Mayi",
-     "amount": 369550
+     "name": "Bukavu, Goma",
+     "amount": 419900
+    },
+    {
+     "name": "Lubumbashi",
+     "amount": 449350
+    },
+    {
+     "name": "Kananga",
+     "amount": 352450
+    },
+    {
+     "name": "Bandundu",
+     "amount": 304000
     },
     {
      "name": "Elsewhere",
@@ -833,7 +853,7 @@
   },
   {
    "country": "Costa Rica",
-   "currency": "COS Colon",
+   "currency": "Cos Colon",
    "iso": "CRC",
    "locations": [
     {
@@ -856,16 +876,16 @@
      "amount": 106400
     },
     {
-     "name": "Grand Bassam",
-     "amount": 91580
+     "name": "Yamoussoukro",
+     "amount": 116850
     },
     {
      "name": "San Pedro",
      "amount": 90155
     },
     {
-     "name": "Yamoussoukro",
-     "amount": 116850
+     "name": "Grand Bassam",
+     "amount": 91580
     },
     {
      "name": "Elsewhere",
@@ -891,12 +911,12 @@
      "amount": 267
     },
     {
-     "name": "Split",
-     "amount": 256
-    },
-    {
      "name": "Zadar",
      "amount": 228
+    },
+    {
+     "name": "Split",
+     "amount": 256
     },
     {
      "name": "Elsewhere",
@@ -1236,16 +1256,16 @@
      "amount": 187150
     },
     {
+     "name": "Port Gentil",
+     "amount": 218500
+    },
+    {
      "name": "Francesville",
      "amount": 183350
     },
     {
      "name": "Lambarene",
      "amount": 116850
-    },
-    {
-     "name": "Port Gentil",
-     "amount": 218500
     },
     {
      "name": "Elsewhere",
@@ -1293,10 +1313,6 @@
      "amount": 314
     },
     {
-     "name": "Bonn",
-     "amount": 292
-    },
-    {
      "name": "Frankfurt",
      "amount": 314
     },
@@ -1307,6 +1323,10 @@
     {
      "name": "Munich",
      "amount": 323
+    },
+    {
+     "name": "Bonn",
+     "amount": 292
     },
     {
      "name": "Elsewhere",
@@ -1508,20 +1528,20 @@
      "amount": 17955
     },
     {
-     "name": "Bengaluru",
-     "amount": 14155
+     "name": "Mumbai (Bombay)",
+     "amount": 16340
     },
     {
      "name": "Chennai",
      "amount": 14440
     },
     {
-     "name": "Kolkata (Calcutta)",
-     "amount": 12065
+     "name": "Bengaluru",
+     "amount": 14155
     },
     {
-     "name": "Mumbai (Bombay)",
-     "amount": 16340
+     "name": "Kolkata (Calcutta)",
+     "amount": 12065
     },
     {
      "name": "Elsewhere",
@@ -1650,6 +1670,10 @@
      "amount": 421
     },
     {
+     "name": "Venice",
+     "amount": 403
+    },
+    {
      "name": "Naples",
      "amount": 366
     },
@@ -1660,10 +1684,6 @@
     {
      "name": "Turin",
      "amount": 285
-    },
-    {
-     "name": "Venice",
-     "amount": 403
     },
     {
      "name": "Elsewhere",
@@ -2021,12 +2041,12 @@
      "amount": 261250
     },
     {
-     "name": "Blantyre",
-     "amount": 342950
-    },
-    {
      "name": "Mangochi",
      "amount": 336300
+    },
+    {
+     "name": "Blantyre",
+     "amount": 342950
     },
     {
      "name": "Elsewhere",
@@ -2176,16 +2196,16 @@
      "amount": 229
     },
     {
+     "name": "Yap",
+     "amount": 249
+    },
+    {
      "name": "Ponape",
      "amount": 212
     },
     {
      "name": "Truk",
      "amount": 214
-    },
-    {
-     "name": "Yap",
-     "amount": 249
     }
    ]
   },
@@ -2200,7 +2220,7 @@
     },
     {
      "name": "Elsewhere",
-     "amount": 2975
+     "amount": 2575
     }
    ]
   },
@@ -2217,7 +2237,7 @@
   },
   {
    "country": "Mongolia",
-   "currency": "Mongolian Tugrik",
+   "currency": "Mongo.Tugrik",
    "iso": "MNT",
    "locations": [
     {
@@ -2293,12 +2313,12 @@
      "amount": 14250
     },
     {
-     "name": "Beira",
-     "amount": 11495
-    },
-    {
      "name": "Pemba",
      "amount": 12540
+    },
+    {
+     "name": "Beira",
+     "amount": 11495
     },
     {
      "name": "Elsewhere",
@@ -2339,16 +2359,16 @@
      "amount": 2755
     },
     {
+     "name": "Walvis Bay",
+     "amount": 2679
+    },
+    {
      "name": "Katima Mulilo",
      "amount": 2945
     },
     {
      "name": "Keetmanshoop",
      "amount": 2185
-    },
-    {
-     "name": "Walvis Bay",
-     "amount": 2679
     },
     {
      "name": "Elsewhere",
@@ -2972,6 +2992,10 @@
      "amount": 2841
     },
     {
+     "name": "Johannesburg",
+     "amount": 3981
+    },
+    {
      "name": "Capetown",
      "amount": 4418
     },
@@ -2984,10 +3008,6 @@
      "amount": 2689
     },
     {
-     "name": "Johannesburg",
-     "amount": 3981
-    },
-    {
      "name": "Elsewhere",
      "amount": 2052
     }
@@ -2995,7 +3015,7 @@
   },
   {
    "country": "South Sudan",
-   "currency": "South Sudanese Pound",
+   "currency": "Southern Sudanese Pound",
    "iso": "SSP",
    "locations": [
     {
@@ -3112,16 +3132,16 @@
      "amount": 224
     },
     {
-     "name": "Aleppo",
-     "amount": 148
+     "name": "Lattakia",
+     "amount": 179
     },
     {
      "name": "Homs",
      "amount": 155
     },
     {
-     "name": "Lattakia",
-     "amount": 179
+     "name": "Aleppo",
+     "amount": 148
     },
     {
      "name": "Elsewhere",
@@ -3245,7 +3265,7 @@
   },
   {
    "country": "Tonga",
-   "currency": "Pa’ anga",
+   "currency": "Pa' anga",
    "iso": "TOP",
    "locations": [
     {
@@ -3454,12 +3474,20 @@
      "amount": 375
     },
     {
-     "name": "Chicago",
-     "amount": 322
+     "name": "New York",
+     "amount": 599
     },
     {
-     "name": "Honolulu",
-     "amount": 366
+     "name": "San Francisco",
+     "amount": 418
+    },
+    {
+     "name": "Philadelphia",
+     "amount": 314
+    },
+    {
+     "name": "Chicago",
+     "amount": 322
     },
     {
      "name": "Los Angeles",
@@ -3470,16 +3498,8 @@
      "amount": 310
     },
     {
-     "name": "New York",
-     "amount": 599
-    },
-    {
-     "name": "Philadelphia",
-     "amount": 314
-    },
-    {
-     "name": "San Francisco",
-     "amount": 418
+     "name": "Honolulu",
+     "amount": 366
     },
     {
      "name": "Elsewhere",
@@ -3527,12 +3547,12 @@
      "amount": 2325600
     },
     {
-     "name": "Bukhara",
-     "amount": 1469650
-    },
-    {
      "name": "Samarkhand",
      "amount": 1400300
+    },
+    {
+     "name": "Bukhara",
+     "amount": 1469650
     },
     {
      "name": "Elsewhere",
@@ -3646,12 +3666,12 @@
      "amount": 139650
     },
     {
-     "name": "Aden",
-     "amount": 124450
-    },
-    {
      "name": "Mokha",
      "amount": 178600
+    },
+    {
+     "name": "Aden",
+     "amount": 124450
     },
     {
      "name": "Elsewhere",

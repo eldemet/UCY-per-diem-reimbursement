@@ -1,6 +1,6 @@
 // ZIP backup and restore. Uses the vendored JSZip (window.JSZip).
 import * as db from './db.js';
-import { CATEGORIES, CAT, INBOX, typeLabel } from './categories.js';
+import { CATEGORIES, CAT, INBOX, typeLabel, migrateSlot } from './categories.js';
 import { newTrip, slug, tripLabel, computeTrip } from './trip.js';
 import { summaryHtml } from './summary.js';
 
@@ -187,7 +187,7 @@ export async function storeImport(data, mode = 'copy') {
     const tripId = idMap.get(f.tripId);
     if (!tripId) continue;
     const id = tripId !== f.tripId ? db.uid() : (f.id || db.uid());
-    await db.putFile({ ...f, id, tripId });
+    await db.putFile({ ...f, id, tripId, ...(migrateSlot(f) || {}) });
     filesAdded++;
   }
   for (const s of data.schedules || []) await db.putSchedule(s);

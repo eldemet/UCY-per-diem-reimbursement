@@ -78,3 +78,44 @@ test('trip dates and route from boarding passes', () => {
   ];
   assert.deepEqual(suggestTripFromDocs(files), { depart: '2026-03-10', return: '2026-03-13', origin: 'LCA', destCode: 'BRU' });
 });
+
+// ---- items added for the UCY forms
+test('certificate of attendance, registration, paper', () => {
+  const cert = classify({ name: 'scan.pdf', text: 'CERTIFICATE OF ATTENDANCE\nThis is to certify that Demetrios Eliades attended the WDSA/CCWI 2026 Conference, Paphos, 18-21 May 2026' });
+  assert.equal(cert.category, 'certificate'); assert.equal(cert.slot, 'cert');
+  const reg = classify({ name: 'conftool.pdf', text: 'Registration confirmation\nParticipant: Demetrios Eliades, University of Cyprus\nRegistration fee (early bird) 450.00 EUR\nTotal paid 450.00 EUR' });
+  assert.equal(reg.category, 'registration'); assert.equal(reg.slot, 'invoice'); assert.equal(reg.amount, 450);
+  const bank = classify({ name: 'statement.pdf', text: 'Bank of Cyprus\nCard ending 4417\nMerchant CONFTOOL*WDSA REGISTRATION\nAmount EUR 450.00' });
+  assert.equal(bank.slot, 'bank'); assert.equal(bank.category, 'registration');
+  const paper = classify({ name: 'paper.pdf', text: 'Abstract. Leak localisation...\nKeywords: water networks\nAcknowledgments\nThis work was funded by the European Union Horizon Europe grant agreement No 101000000.\nReferences' });
+  assert.equal(paper.category, 'acknowledgment'); assert.equal(paper.slot, 'doc');
+});
+
+test('a programme or invitation goes to the programme item', () => {
+  assert.equal(classify({ name: 'mail.pdf', text: 'Dear Dr Eliades, we are pleased to inform you that your paper has been accepted for presentation' }).category, 'agenda');
+  assert.equal(classify({ name: 'Letter of invitation.pdf', text: '' }).category, 'agenda');
+});
+
+test('taxis in Cyprus are kept apart from transport abroad', () => {
+  const trip = { depart: '2026-03-10', return: '2026-03-13' };
+  const cy = classify({ name: 'taxi.jpg', text: 'TAXI RECEIPT\nLarnaca Airport to Nicosia\n10/03/2026\nTotal €45.00', trip });
+  assert.equal(cy.category, 'cyTransport'); assert.equal(cy.slot, 'receipt');
+  assert.equal(classify({ name: 'uber.pdf', text: 'Uber\nTrip on 10 Mar 2026\nZaventem to Brussels\nTotal €34.50', trip }).category, 'toDest');
+});
+
+test('air ticket: agency invoice or e-ticket', () => {
+  const inv = classify({ name: 'doc1.pdf', text: 'TRAVEL AGENCY LTD\nINVOICE No 2026/114\nCustomer: University of Cyprus\nAir ticket LCA-BRU-LCA, Aegean Airlines, ticket number 390 1234567890\nVAT 0%\nTotal 412.50 EUR' });
+  assert.equal(inv.category, 'tickets'); assert.equal(inv.slot, 'invoice');
+  const et = classify({ name: 'doc2.pdf', text: 'Aegean Airlines\nElectronic ticket itinerary receipt\nBooking reference XY12AB\nTicket number 390 1234567890\nBaggage allowance 23kg' });
+  assert.equal(et.category, 'tickets'); assert.equal(et.slot, 'eticket');
+});
+
+test('trip dates ignore invoice and bank-receipt dates', () => {
+  const files = [
+    { category: 'tickets', slot: 'invoice', date: '2026-02-20', suggestion: { route: { from: 'LCA', to: 'BRU' } } },
+    { category: 'boarding', slot: 'pass', date: '2026-03-10', suggestion: { route: { from: 'LCA', to: 'BRU' } } },
+    { category: 'inbox', slot: 'inbox', suggestion: { category: 'boarding', slot: 'pass', date: '2026-03-13', route: { from: 'BRU', to: 'LCA' } } },
+    { category: 'tickets', slot: 'bank', date: '2026-02-21' },
+  ];
+  assert.deepEqual(suggestTripFromDocs(files), { depart: '2026-03-10', return: '2026-03-13', origin: 'LCA', destCode: 'BRU' });
+});

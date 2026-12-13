@@ -1,5 +1,6 @@
 // Rate schedules: the bundled Cyprus MoF circulars plus any schedules imported by the user.
 import { getSchedules, putSchedule } from './db.js';
+import { officialSchedules, seasonalAmount } from './official.js';
 
 const BUNDLED = ['data/rates-2026-27.json', 'data/rates-2025-26.json'];
 let cache = null;
@@ -40,12 +41,13 @@ export function findLocation(schedule, country, location) {
   return c.locations.find((l) => l.name === location) || (c.locations.length === 1 ? c.locations[0] : null);
 }
 
-export function findRate(schedule, country, location) {
+export function findRate(schedule, country, location, date = '') {
   const c = findCountry(schedule, country);
   const loc = findLocation(schedule, country, location);
   if (!c || !loc) return null;
-  // A location can carry its own currency (e.g. Sint Maarten in Caribbean guilders).
-  return { amount: loc.amount, currency: loc.currency || c.currency, iso: loc.iso || c.iso, location: loc.name };
+  // A location can carry its own currency (e.g. Sint Maarten in Caribbean guilders) and seasonal rates.
+  return { amount: seasonalAmount(loc, date), currency: loc.currency || c.currency, iso: loc.iso || c.iso, location: loc.name,
+    seasonal: Boolean(loc.seasons?.length) };
 }
 
 // ---- CSV import / export -------------------------------------------------
@@ -90,16 +92,6 @@ function detectSeparator(text) {
   return count(';') > count(',') ? ';' : count('\t') > count(',') ? '\t' : ',';
 }
 
-/** "01/03/2026" or "2026-03-01" -> "2026-03-01" */
-function toIsoDate(s) {
-  s = String(s || '').trim();
-  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = s.match(/^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})/);
-  if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  return '';
-}
-
 /** Title-case an upper-case country name the way the bundled tables spell it. */
 export function countryName(raw, known = []) {
   const s = String(raw || '').trim().replace(/\s+/g, ' ');
@@ -113,22 +105,46 @@ export function countryName(raw, known = []) {
 const LOCATION_ALIASES = { 'all towns': 'All areas', 'all areas': 'All areas', 'all': 'All areas' };
 
 /**
- * Import a rate table from CSV. Accepts this app's export
- * (Country, Location, Currency, ISO, Amount) and the government open-data format
- * from data.gov.cy (COUNTRY, TOWN, DATE_FROM, DATE_TO, AMOUNT, CURRENCY, CURRENCY CODE).
- * Validity dates come from the form or, if left empty, from the CSV.
+ * Import a rate table from CSV. Accepts the government open-data file from data.gov.cy
+ * (COUNTRY, TOWN, DATE_FROM, DATE_TO, AMOUNT, CURRENCY, CURRENCY CODE), either one year or the
+ * all-years file, and this app's own export (Country, Location, Currency, ISO, Amount).
+ * The official file goes through the cleaning in official.js; validity dates come from the file.
+ * @returns {Promise<{schedules: object[], fixes: string[]}>}
  */
 export async function importScheduleCsv(text, meta, knownCountries = []) {
-  const rows = parseCsv(text.replace(/^﻿/, ''));
+  const rows = parseCsv(text.replace(/^\uFEFF/, ''));
+  if (!rows.length) throw new Error('The file is empty.');
+  const head = rows[0].map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, '_'));
+  if (head.includes('date_from') && head.includes('town') && head.includes('currency_code')) {
+    const { schedules, fixes } = officialSchedules(rows, { known: knownCountries });
+    if (!schedules.length) throw new Error('No complete year of rates found in the file.');
+    const stamp = Date.now();
+    const out = schedules.map((s, i) => ({
+      id: `user-${stamp}-${i}`,
+      title: (schedules.length === 1 && meta.title) || `Subsistence rates ${s.validFrom.slice(0, 4)}–${s.validTo.slice(2, 4)}`,
+      source: 'data.gov.cy open data (imported)',
+      url: OFFICIAL_URL,
+      ...s,
+      importedAt: new Date().toISOString(),
+      fixes,
+    }));
+    for (const s of out) await putSchedule(s);
+    cache = null;
+    return { schedules: out, fixes };
+  }
+  return { schedules: [await importAppCsv(rows, meta, knownCountries)], fixes: [] };
+}
+
+const OFFICIAL_URL = 'https://www.data.gov.cy/el/dataset/pinakas-epidomatos-syntirisis-exoterikoy';
+
+async function importAppCsv(rows, meta, knownCountries) {
   const head = rows.shift()?.map((h) => h.trim().toLowerCase().replace(/[\s-]+/g, '_'));
   const col = (...names) => names.map((n) => head.indexOf(n)).find((i) => i >= 0) ?? -1;
   const ic = col('country'), il = col('location', 'town', 'city'), icur = col('currency'),
-    iiso = col('iso', 'currency_code', 'code'), ia = col('amount', 'rate'),
-    ifrom = col('date_from', 'valid_from', 'from'), ito = col('date_to', 'valid_to', 'to');
-  if (ic < 0 || ia < 0) throw new Error('The CSV needs at least the columns Country and Amount (plus Location/Town, Currency and ISO/Currency code).');
+    iiso = col('iso', 'currency_code', 'code'), ia = col('amount', 'rate');
+  if (ic < 0 || ia < 0) throw new Error('The CSV needs at least the columns Country and Amount (plus Location, Currency and ISO).');
 
   const map = new Map();
-  let validFrom = meta.validFrom || '', validTo = meta.validTo || '';
   rows.forEach((r, n) => {
     const amount = Number(String(r[ia] ?? '').replace(/[,\s]/g, ''));
     if (!r[ic]?.trim() || !Number.isFinite(amount) || String(r[ia] ?? '').trim() === '') {
@@ -143,10 +159,9 @@ export async function importScheduleCsv(text, meta, knownCountries = []) {
     const loc = { name: LOCATION_ALIASES[rawLoc.toLowerCase()] || rawLoc || 'All areas', amount };
     if (iso && iso !== c.iso) { loc.currency = currency; loc.iso = iso; }
     c.locations.push(loc);
-    if (!meta.validFrom && ifrom >= 0) { const d = toIsoDate(r[ifrom]); if (d && (!validFrom || d < validFrom)) validFrom = d; }
-    if (!meta.validTo && ito >= 0) { const d = toIsoDate(r[ito]); if (d && d > validTo) validTo = d; }
   });
-  if (!validFrom || !validTo) throw new Error('Enter the validity dates: the CSV does not include them.');
+  const { validFrom, validTo } = meta;
+  if (!validFrom || !validTo) throw new Error('Enter the validity dates: this CSV does not include them.');
   if (validFrom > validTo) throw new Error('“Valid from” must be before “Valid to”.');
   const schedule = {
     id: 'user-' + Date.now(),

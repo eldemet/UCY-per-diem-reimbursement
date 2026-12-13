@@ -15,8 +15,8 @@ function pdfjs() {
   return pdfjsPromise;
 }
 
-function canvasToBlob(canvas) {
-  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', 0.8));
+function canvasToBlob(canvas, quality = 0.8) {
+  return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/jpeg', quality));
 }
 
 /** Text of the first pages (lines kept) and a JPEG thumbnail of page 1. */
@@ -98,7 +98,7 @@ export async function thumbnailOnly(file) {
  * Every page of a PDF as a JPEG (used when a PDF cannot be copied as-is, e.g. encrypted).
  * @returns {Promise<{blob: Blob, width: number, height: number}[]>} width/height in PDF points
  */
-export async function renderPdfPages(blob, scale = 2) {
+export async function renderPdfPages(blob, scale = 2, quality) {
   const lib = await pdfjs();
   const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false, verbosity: 0 }).promise;
   try {
@@ -112,7 +112,7 @@ export async function renderPdfPages(blob, scale = 2) {
       const ctx = canvas.getContext('2d');
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
       await page.render({ canvasContext: ctx, viewport }).promise;
-      out.push({ blob: await canvasToBlob(canvas), width: v1.width, height: v1.height });
+      out.push({ blob: await canvasToBlob(canvas, quality), width: v1.width, height: v1.height });
     }
     return out;
   } finally { doc.destroy(); }

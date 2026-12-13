@@ -10,15 +10,26 @@ const EVIDENCE = {
   tickets: [W(/e-?ticket|electronic ticket|ticket number|ticket no/, 4), W(/itinerary|flight confirmation|booking reference|\bpnr\b|record locator/, 3),
     W(/passenger receipt|your flight|flight details|fare (basis|details)|baggage allowance/, 2),
     W(/aegean|ryanair|wizz ?air|lufthansa|easyjet|austrian airlines|swiss intl|\bklm\b|air france|cyprus airways|british airways|emirates|turkish airlines|eurowings|tus airways|trainline|eurostar|deutsche bahn|sncf|renfe|trenitalia/, 2.5),
+    W(/travel agen|πρακτορείο|ταξιδιωτικ/, 3), W(/air ?ticket|airfare|αεροπορικό εισιτήριο/, 3),
     W(/\bflight\b/, 1), W(/\bticket\b/, 1.5)],
   parking: [W(/parking|car ?park|park ?(&|and) ?fly|στάθμευση/, 5), W(/entry time|exit time|plate|licen[cs]e plate/, 1.5)],
   hotel: [W(/booking\.com|hotels\.com|expedia|airbnb|agoda/, 4), W(/\bhotel\b|ξενοδοχ/, 3), W(/check-?in|check-?out|arrival date|departure date/, 1.5),
     W(/\bnights?\b|\broom\b|accommodation|guest name|city tax|tourist tax/, 1.5)],
   transfer: [W(/\btaxi\b|ταξί|uber|\bbolt\b|free ?now|cabify|\blyft\b|careem|beat/, 4), W(/airport express|shuttle|transfer/, 3),
     W(/\btrain\b|\bmetro\b|subway|\bbus\b|\btram\b|\bfare\b|\bride\b|trip with/, 1.5)],
-  agenda: [W(/agenda|programme|\bprogram\b/, 5), W(/workshop|meeting|session|coffee break|lunch break|kick-?off|plenary|welcome/, 1)],
-  other: [W(/registration fee|conference fee|\bvisa application|travel insurance/, 4)],
+  agenda: [W(/agenda|programme|\bprogram\b|πρόγραμμα/, 5), W(/invitation|letter of invitation|πρόσκληση|notification of acceptance|has been accepted|paper acceptance/, 4),
+    W(/workshop|meeting|session|coffee break|lunch break|kick-?off|plenary|welcome/, 1)],
+  certificate: [W(/certificate of (attendance|participation)|attendance certificate|participation certificate|βεβαίωση (συμμετοχής|παρακολούθησης)|πιστοποιητικό (συμμετοχής|παρακολούθησης)/, 7),
+    W(/this is to certify|hereby certif|has (attended|participated)|attended the|participated in/, 3), W(/\bcertificate\b|\bbadge\b/, 2)],
+  registration: [W(/registration (fee|confirmation|receipt|invoice)|conference fee|delegate fee|early[- ]bird|τέλη εγγραφής|εγγραφή συνεδρίου/, 6),
+    W(/\bregistration\b|\bregistrant\b|\bdelegate\b|\battendee\b/, 2)],
+  acknowledgment: [W(/acknowledge?ments?/, 4), W(/funded by|grant agreement|grant no|horizon (2020|europe)|co-?funded|european union|research and innovation foundation/, 2),
+    W(/\babstract\b/, 1), W(/\breferences\b/, 1), W(/\bkeywords\b/, 1), W(/\bposter\b/, 1.5)],
+  other: [W(/\bvisa application|\be-?visa\b|travel insurance|poster printing/, 4)],
 };
+// Taxis and buses in Cyprus (to and from Larnaca or Paphos airport) are claimed separately from those abroad
+const CYPRUS = /\b(cyprus|larnaca|larnaka|paphos|pafos|nicosia|lefkosia|limassol|lemesos|ayia napa|protaras)\b|κύπρο|λάρνακα|πάφο|λευκωσία|λεμεσό/;
+const ETICKET = /e-?ticket|electronic ticket|ticket number|ticket no|itinerary|boarding|baggage allowance|fare basis/;
 const BANK = [W(/bank ?(receipt|statement)|card ?statement/, 5), W(/card (ending|number|no)|\*{2,}\s?\d{4}|x{4}\s?\d{4}/, 3),
   W(/transaction|authori[sz]ation|approval code|merchant|terminal id|\bdebit\b|credit card/, 2),
   W(/\bvisa\b|mastercard|maestro|\bamex\b|american express|\biban\b|revolut|bank of cyprus|hellenic bank|eurobank|τράπεζα|συναλλαγή/, 1.5)];
@@ -173,8 +184,9 @@ function findMerchant(text) {
 
 // ---------------------------------------------------------------- main
 const LABELS = {
-  boarding: 'Boarding pass', tickets: 'Ticket booking', parking: 'Parking', hotel: 'Hotel', transfer: 'Transport',
-  agenda: 'Meeting agenda', other: 'Other document',
+  boarding: 'Boarding pass', tickets: 'Air ticket', parking: 'Parking', hotel: 'Hotel', transfer: 'Transport',
+  agenda: 'Programme / invitation', certificate: 'Certificate of attendance', registration: 'Registration fee',
+  acknowledgment: 'Paper, poster or slides', other: 'Other document',
 };
 
 /**
@@ -208,14 +220,26 @@ export function classify({ name = '', text = '', trip = {} }) {
   let category = null, slot = null, why = [];
   if (bank >= 4 && bank >= scores[top] - 1) {
     slot = 'bank';
-    if (['parking', 'hotel', 'transfer'].includes(top) && scores[top] >= 2) category = top;
+    if (['parking', 'hotel', 'transfer', 'tickets', 'registration'].includes(top) && scores[top] >= 2) category = top;
     why = [...new Set([...bankN.hits, ...bankT.hits]), ...(category ? reasons[top] : [])];
   } else if (scores[top] >= 3) {
     category = top; why = reasons[top];
-    slot = { boarding: 'pass', tickets: 'booking', parking: 'ticket', agenda: 'agenda', other: 'doc', transfer: 'receipt' }[top] || null;
+    slot = { boarding: 'pass', tickets: 'eticket', parking: 'ticket', agenda: 'agenda', other: 'doc', transfer: 'receipt',
+      certificate: 'cert', registration: 'invoice', acknowledgment: 'doc' }[top] || null;
     if (top === 'hotel') slot = INVOICE.test(lowerText + ' ' + lowerName) ? 'invoice' : BOOKING.test(lowerText + ' ' + lowerName) ? 'booking' : 'invoice';
+    if (top === 'tickets') {
+      const both = lowerText + ' ' + lowerName;
+      // an agency invoice can quote the ticket number, so weigh the cues rather than take the first
+      const inv = [/invoice|τιμολόγιο/, /travel agen|πρακτορείο/, /\bvat\b|φ\.?π\.?α/, /receipt no|απόδειξη/, /bill to|customer|πελάτης/]
+        .filter((re) => re.test(both)).length + (/invoice|τιμολόγιο/.test(lowerName) ? 2 : 0);
+      const et = [/e-?ticket|electronic ticket/, /itinerary/, /baggage/, /fare basis|fare details/, /booking reference|\bpnr\b/]
+        .filter((re) => re.test(both)).length + (/e-?ticket|itinerary/.test(lowerName) ? 2 : 0);
+      slot = inv > et ? 'invoice' : 'eticket';
+    }
   }
-  if (category === 'transfer') {
+  if (category === 'transfer' && CYPRUS.test(lowerText + ' ' + lowerName)) {
+    category = 'cyTransport';
+  } else if (category === 'transfer') {
     const back = BACK.test(lowerName) || (date && trip.return && date >= trip.return) || (date && trip.depart && trip.return && date > trip.depart && BACK.test(lowerText));
     category = back ? 'toAirport' : 'toDest';
   }
@@ -234,7 +258,14 @@ export function classify({ name = '', text = '', trip = {} }) {
 
 /** Trip dates and destination suggested by dated boarding passes / tickets. */
 export function suggestTripFromDocs(files) {
-  const travel = files.filter((f) => ['boarding', 'tickets'].includes(f.category) || ['boarding', 'tickets'].includes(f.suggestion?.category));
+  // Boarding passes and e-tickets carry travel dates; invoices and bank receipts carry the date they were issued.
+  const sorted = (f) => f.category && f.category !== 'inbox';
+  const cat = (f) => (sorted(f) ? f.category : f.suggestion?.category);
+  const slot = (f) => (sorted(f) ? f.slot : f.suggestion?.slot);
+  const isPass = (f) => cat(f) === 'boarding';
+  const isTravel = (f) => isPass(f) || (cat(f) === 'tickets' && ['eticket', 'booking', undefined].includes(slot(f)));
+  const passes = files.filter(isPass);
+  const travel = passes.length >= 2 ? passes : files.filter(isTravel);
   const dates = travel.map((f) => f.date || f.suggestion?.date).filter(Boolean).sort();
   const routes = travel.map((f) => f.suggestion?.route).filter(Boolean);
   const out = routes.find((r) => CY_AIRPORTS.includes(r.from)) || null;

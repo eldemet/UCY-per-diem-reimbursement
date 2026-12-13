@@ -1,20 +1,33 @@
 # Per diem & claims
 
-A small offline web app (PWA) for travel claims:
+A small offline web app (PWA) for University of Cyprus travel claims:
 
 - **Per diem calculator.** It is built on the Cyprus Ministry of Finance schedules of daily subsistence allowance rates abroad, which are built into the app:
-  - circular 1786, valid 1 Mar 2026 to 28 Feb 2027 (207 countries, 560 cities or areas)
+  - circular 1786, valid 1 Mar 2026 to 28 Feb 2027 (207 countries, 560 cities or areas), taken from the official [data.gov.cy CSV](https://www.data.gov.cy/el/dataset/pinakas-epidomatos-syntirisis-exoterikoy) and checked against the circular
   - circular 1769, valid 1 Mar 2025 to 28 Feb 2026 (207 countries, 555 cities or areas)
 
   Each trip uses the schedule valid on its departure date.
-- **Upload first, sort after.** Start a trip by choosing all its documents at once (PDFs or photos). The app reads the text of each PDF and suggests what it is (boarding pass, ticket booking, hotel invoice, bank receipt, taxi receipt, agenda…), together with its date, a description and, for bank receipts, the amount paid. You check each suggestion, correct it if needed and file it, or file all at once. Boarding passes also suggest the trip dates and route, and the amount paid for each item is the total of its bank receipts (the only documents that carry an amount). Photos and scans have no readable text, so for those you choose the type yourself. Nothing leaves the device: the reading is done in the browser with pdf.js.
-- **Reimbursement requests.** Each trip has its dates and a checklist of the documents (PDF or photo) under these items:
-  - parking tickets and bank receipt
-  - ticket bookings
-  - boarding passes
-  - airport-to-destination and destination-to-airport transport, each with its bank receipt
-  - the meeting agenda
-  - hotel booking, invoice and bank receipt
+- **UCY policy 228/2026.** New trips follow the University's policy on official travel abroad: the overnight allowance is 60% of the daily rate as a lump sum, without receipts, and lunch and dinner are 20% each, less any meals provided. A private car to the airport adds €30, and airport parking is paid up to €50. The earlier rule (hotel at actual cost, up to the hotel share) stays available per trip, for exceptions approved before the trip and for programmes whose contract requires it.
+- **Submit to UCY.** For the University's electronic forms, the app prepares:
+  - the answer to every question, in the form's own wording, each with a copy button;
+  - one PDF per attachment (Επισυναπτόμενο 1–8), split into parts when needed to stay under the form's 10 MB per file.
+
+  “Download everything for the office” saves all of it as one ZIP for the administrator. With an advance payment it prepares both forms, before departure and after return.
+- **Upload first, sort after.** Start a trip by choosing all its documents at once (PDFs or photos). The app reads the text of each PDF and suggests what it is (boarding pass, air-ticket invoice or e-ticket, registration, certificate of attendance, taxi in Cyprus or abroad, bank receipt, programme…), together with its date, a description and, for bank receipts, the amount paid. You check each suggestion, correct it if needed and file it, or file all at once. Boarding passes also suggest the trip dates and route, and the amount paid for each item is the total of its bank receipts (the only documents that carry an amount). Photos and scans have no readable text, so for those you choose the type yourself. Nothing leaves the device: the reading is done in the browser with pdf.js.
+- **Reimbursement requests.** Each trip has its dates and a checklist of the documents (PDF or photo). The items follow the form's attachments:
+
+  | Item | Attachment (single form) |
+  |---|---|
+  | Air ticket: invoice or agency receipt, e-ticket, bank receipt | 1, 2 |
+  | Boarding passes | 3 |
+  | Airport parking in Cyprus; taxi or bus in Cyprus | 4 |
+  | Airport to destination; destination to airport; travel to another city | 5 |
+  | Programme, acceptance email or invitation | 6 |
+  | Certificate of attendance | 7 |
+  | Registration fee; paper, poster or slides; other documents | 8 |
+  | Hotel (only for an approved exception, or under the actual-cost rule) | 8 |
+
+  Optional items (certificate, registration, taxi in Cyprus…) never count as missing.
 - **Local storage only.** Trips and documents are kept in your browser (IndexedDB). Nothing is uploaded.
 - **Delete protection.** Before anything is deleted, the app warns you and offers to export everything to a ZIP.
 - **Claim package.** One PDF to submit or print: the claim summary (with the UCY and KIOS logos), then every document in checklist order. Original PDFs are copied as they are, photos get their own page with a caption, every page is numbered, and the summary gives the page of each document.
@@ -32,13 +45,31 @@ A small offline web app (PWA) for travel claims:
 | — | A printable summary, and a claim package: one PDF with the summary followed by every document, page-numbered |
 | — | Warning when the trip falls outside the schedule's validity, and CSV import for the next circular |
 
-How the claim is worked out:
+How the claim is worked out. Each share of the per diem is `daily rate × (1 − reduction) × share × days`.
 
-- Each share of the per diem is `daily rate × (1 − reduction) × share × days`, with the spreadsheet's shares (with breakfast: hotel 60%, lunch 20%, dinner 20%; without: hotel 50%, breakfast 10%, lunch 20%, dinner 20%). The shares can be changed in Settings.
-- **Meals** (lunch, dinner, and breakfast when the booking has none) are paid as per diem.
-- **Hotel**: the hotel share is a ceiling. The hotel is reimbursed at its actual cost (the Hotel item's amount paid, normally from its bank receipts), or at the hotel allowance if the hotel cost more.
-- **Other expenses** (parking, tickets, transfers, other) are reimbursed at cost.
-- Total claim = meals + hotel + other expenses. `npm test` checks the numbers against the spreadsheet, and the document suggestions against sample texts.
+Under **UCY policy 228/2026** (the default for new trips; change it in Settings):
+
+- **Overnight allowance:** 60% of the daily rate for each night, without receipts. It can be left out, for instance when another body pays the hotel.
+- **Meals:** lunch 20% and dinner 20%, each for every night, less the meals provided by the organisers. The policy pays half the meal allowance on the departure and return days, which comes to the same total.
+- **Airport in Cyprus:** €30 for a private car (€15 each way, no receipt). Parking receipts are paid up to €50 on top. Taxis and buses are paid at cost.
+- **Air ticket and other costs** are paid at cost. The ticket is left out when the University pays the travel agency directly.
+- 20% reduction after 30 days in the same city: enter it as the stay's reduction.
+
+Under **actual hotel cost, up to the allowance** (the spreadsheet's logic):
+
+- The shares follow the spreadsheet: with breakfast, hotel 60%, lunch 20%, dinner 20%; without breakfast, hotel 50%, breakfast 10%, lunch 20%, dinner 20%. They can be changed in Settings.
+- Meals are paid as per diem.
+- The hotel is reimbursed at its actual cost, up to the hotel share.
+
+Both rules: total claim = per diem + other expenses.
+
+`npm test` checks:
+- the numbers against the spreadsheet and the policy;
+- the bundled rates against the official CSV;
+- the form answers and attachment mapping;
+- the document suggestions against sample texts.
+
+The guide's rule that costs are claimable from the day before the event to the day after is checked when you enter the event dates.
 
 ## Put it on GitHub Pages
 
@@ -61,17 +92,52 @@ To try it locally: `python3 -m http.server 8000` in this folder, then open http:
 - Backups (`perdiem-claims-backup_YYYY-MM-DD.zip`) contain `manifest.json` (for restoring), one folder per trip with documents grouped by category (unsorted ones in `0-To-sort`), a printable `summary.html` per trip, `index.csv` listing all trips and `documents.csv` listing every document with its type, date, amount and description.
 - A ZIP of earlier claims that was not made by the app (one folder per trip) is imported with all its documents in each trip's “To sort” list, with suggestions.
 
+## Submitting to the University
+
+Policy 228/2026 replaces the paper forms with three electronic ones:
+
+- **Form 1**, the single submission after the trip (“Ενιαία Υποβολή Στοιχείων Ταξιδιού”), within 7 working days of returning.
+- **Form 2**, before departure, when an advance is requested (“Πριν την Αναχώρηση (Προκαταβολή)”).
+- **Form 3**, after return, to settle the advance (“Μετά την Επιστροφή”).
+
+Tick “Advance payment” under Trip details to prepare forms 2 and 3 instead of form 1.
+
+The pack for the office contains:
+
+- `00 Στοιχεία φόρμας.pdf` and `.txt`: every answer, in the form's wording, with the attachments list, anything missing and an indicative calculation.
+- `Επισυναπτόμενο N - ….pdf`: the documents for that attachment, in checklist order. Original PDFs are copied unchanged and photos get a captioned page. A file over 9.5 MB is split into parts. A single scan that is too big is reduced in size.
+
+Your entity (Τμήμα / Οντότητα) and department code are saved in Settings and filled in for new trips.
+
+Form 2 was not available to check: its answers follow form 1, with the attachments that exist before travelling (1, 2, 6 and 8). Check that form for anything extra.
+
 ## Updating the rates
 
-The Public Administration and Personnel Department publishes a new circular every February, valid from 1 March. When the 2027–28 one comes out:
+The Public Administration and Personnel Department publishes a new circular every February, valid from 1 March. The browser cannot download the official CSV directly, because data.gov.cy does not allow it from other sites. When the 2027–28 rates come out:
 
-1. Download its CSV from the government open-data portal: data.gov.cy, dataset “Πίνακας Επιδόματος Συντήρησης Εξωτερικού”.
-2. In **Settings → Rate schedules → Import a new schedule**, choose the file. The app reads the official columns (`COUNTRY, TOWN, DATE_FROM, DATE_TO, AMOUNT, CURRENCY, CURRENCY CODE`) and the validity dates directly.
+1. Download the CSV from data.gov.cy, dataset [“Πίνακας Επιδόματος Συντήρησης Εξωτερικού”](https://www.data.gov.cy/el/dataset/pinakas-epidomatos-syntirisis-exoterikoy). The yearly file or the all-years file both work.
+2. In **Settings → Rate schedules → Import a new schedule**, choose the file. The app reads the official columns (`COUNTRY, TOWN, DATE_FROM, DATE_TO, AMOUNT, CURRENCY, CURRENCY CODE`) and the validity dates. It then cleans the data (`js/official.js`):
+   - maps the CSV's spellings to the names your trips use (ANDORA → Andorra, Almati → Almaty, Odessa → Odesa, “All Towns” → All areas…);
+   - corrects its known currency-code errors (Tanzania KES → TZS, Sierra Leone SLL → SLE, New Caledonia CFPF → XPF, Bulgaria BGN → EUR from 2026);
+   - turns seasonal rows into seasonal rates.
+
+   Settings lists every correction it made.
 3. Trips departing in that period use it automatically. An imported schedule takes precedence over a bundled one for the same period.
+
+Where the 2026–27 CSV and the circular disagree, the app follows the circular:
+
+- Argentina, Neuquén: the circular has ARS 385,700, the CSV 387,500.
+- Moldova, elsewhere: the CSV's MDL 2,575 matches the circular. The earlier OCR'd table had this wrong, and it is now corrected.
 
 You can also download any schedule from Settings as CSV (`Country, Location, Currency, ISO, Amount`), edit it and import it with validity dates.
 
-To bundle a schedule into the app instead, add the JSON to `data/`, list it in `js/rates.js` (`BUNDLED`) and `sw.js` (`SHELL`), and bump `VERSION` in `sw.js`. `tools/` has the OCR pipeline used for the scanned circulars (see `tools/README.md`).
+To bundle a schedule into the app instead:
+
+1. Put the official CSV in `data/official/` and run `node tools/build-from-csv.mjs data/official/<file>.csv tools/<meta>.json data/<rates>.json`. It uses the same cleaning as the app, and records the CSV's checksum and the corrections in the JSON.
+2. List the JSON in `js/rates.js` (`BUNDLED`) and `sw.js` (`SHELL`).
+3. Bump `VERSION` in `sw.js`.
+
+`tools/` also has the OCR pipeline used for the scanned circulars (see `tools/README.md`).
 
 ## Files
 
@@ -81,12 +147,15 @@ js/app.js                    screens and interaction
 js/perdiem.js                calculation (pure functions, tested)
 js/trip.js, js/summary.js    trip model, totals, printable summary
 js/rates.js, data/           rate schedules, CSV import/export
+js/official.js               cleaning of the data.gov.cy CSV: names, currency codes, errata, seasons (pure, tested)
+js/ucyform.js                the UCY electronic forms: questions, attachments, answers from a trip (pure, tested)
+js/submission.js             pack for the forms: one PDF per attachment under 10 MB, answers sheet, ZIP
 js/fx.js                     exchange rates
 js/db.js                     IndexedDB storage
 js/zip.js                    ZIP export/import (JSZip, vendored)
 js/install.js                install on phone/computer, QR code (qrcode-generator, vendored)
 js/package.js                claim package PDF (pdf-lib + fontkit, vendored, loaded on demand)
-js/categories.js             document categories (items and slots)
+js/categories.js             document categories (items and slots) and their form attachments
 js/classify.js               suggestions from file name and text: type, date, amount, route (pure, tested)
 js/suggest.js                PDF text and thumbnails with pdf.js (vendored, loaded on demand)
 sw.js, manifest.webmanifest  offline support and install

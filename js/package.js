@@ -3,13 +3,13 @@
 // Original PDFs are copied page by page (no quality loss); photos get their own A4 page.
 import * as db from './db.js';
 import { computeTrip, fmtDate, tripLabel, STATUSES, tripNights, hotelBasisText } from './trip.js';
-import { CATEGORIES, CAT, missingSlots, typeLabel } from './categories.js';
-import { money } from './perdiem.js';
+import { CATEGORIES, CAT, missingSlots, typeLabel, isOptional } from './categories.js';
+import { money, RULES } from './perdiem.js';
 import { renderPdfPages } from './suggest.js';
 
-const A4 = [595.28, 841.89];
-const M = { left: 48, right: 48, top: 46, bottom: 54 };
-const COL = { ink: [0.102, 0.114, 0.129], muted: [0.29, 0.322, 0.361], line: [0.835, 0.851, 0.871], stub: [0.949, 0.953, 0.961], bad: [0.702, 0.149, 0.118] };
+export const A4 = [595.28, 841.89];
+export const M = { left: 48, right: 48, top: 46, bottom: 54 };
+export const COL = { ink: [0.102, 0.114, 0.129], muted: [0.29, 0.322, 0.361], line: [0.835, 0.851, 0.871], stub: [0.949, 0.953, 0.961], bad: [0.702, 0.149, 0.118] };
 
 let libsPromise = null;
 function loadScript(src) {
@@ -24,7 +24,7 @@ const fetchBytes = async (url) => {
   if (!r.ok) throw new Error(`Could not load ${url}`);
   return new Uint8Array(await r.arrayBuffer());
 };
-function loadLibs() {
+export function loadLibs() {
   if (!libsPromise) {
     libsPromise = (async () => {
       if (!window.PDFLib) await loadScript('vendor/pdf-lib/pdf-lib.min.js');
@@ -42,8 +42,8 @@ function loadLibs() {
 
 const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
 const byDateName = (a, b) => (a.date || '9').localeCompare(b.date || '9') || collator.compare(a.name, b.name);
-const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
-const isImage = (f) => (f.type || '').startsWith('image/');
+export const isPdf = (f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name || '');
+export const isImage = (f) => (f.type || '').startsWith('image/');
 
 /** Documents in the order they appear in the package: checklist order, then anything not sorted. */
 export function packageOrder(files) {
@@ -63,7 +63,7 @@ const docLine = (f) => [f.date ? fmtDate(f.date) : '', f.slot === 'bank' && Numb
   .filter(Boolean).join(', ');
 
 // ---------------------------------------------------------------- text layout
-class Writer {
+export class Writer {
   constructor(pdf, fonts, rgb) {
     this.pdf = pdf; this.f = fonts; this.rgb = rgb; this.pages = [];
     this.newPage();
@@ -195,35 +195,40 @@ function writeSummary(w, { trip, files, schedules, splits, pageOf, logos }) {
   if (kv.length) w.table([{ w: 0.2 }, { w: 0.8 }], kv.map(([k, v]) => ({ cells: [k, v], colors: [COL.muted, COL.ink] })), { size: 10 });
 
   // per diem
+  const ucy = r.rules === 'ucy';
   w.heading('Per diem');
+  w.para(`${RULES[r.rules].label}: ${RULES[r.rules].help}`, { size: 9, color: COL.muted, gap: 2 });
   const pd = [];
   for (const { seg, rate, calc, eurRate, outOfRange } of r.perDiem.rows) {
     if (!rate) { pd.push({ span: true, cells: [`${seg.country || 'No destination'}: no rate selected`], fill: COL.stub, bold: true }); continue; }
     const fx = rate.iso === 'EUR' ? '' : `; EUR rate ${eurRate ? eurRate.toFixed(5) : 'missing'}${seg.fx?.source ? ` (${seg.fx.source}${seg.fx.date ? `, ${seg.fx.date}` : ''})` : ''}`;
     pd.push({ span: true, fill: COL.stub, bold: true,
-      cells: [`${seg.country} – ${rate.location}: ${money(rate.amount)} ${rate.currency} per day${rate.custom ? ' (entered by hand)' : ''}${seg.reductionPct ? `, reduced by ${seg.reductionPct}%` : ''}; ${seg.nights} night(s), ${seg.breakfastIncluded ? 'breakfast included' : 'breakfast not included'}${fx}${outOfRange ? '. Trip dates fall outside the validity of this rate schedule.' : ''}`] });
+      cells: [`${seg.country} – ${rate.location}: ${money(rate.amount)} ${rate.currency} per day${rate.custom ? ' (entered by hand)' : ''}${seg.reductionPct ? `, reduced by ${seg.reductionPct}%` : ''}; ${seg.nights} night(s), ${ucy ? `meals provided: ${Number(seg.provided?.lunch) || 0} lunch, ${Number(seg.provided?.dinner) || 0} dinner` : seg.breakfastIncluded ? 'breakfast included' : 'breakfast not included'}${fx}${outOfRange ? '. Trip dates fall outside the validity of this rate schedule.' : ''}`] });
     pd.push({ head: true, cells: ['Component', 'Share', 'Per day', 'Days', `Total (${rate.iso || rate.currency})`, 'EUR'] });
     for (const c of calc.components) {
       pd.push({ cells: [`${c.label}${c.cap ? ' (maximum)' : c.included ? '' : ' (not claimed)'}`, `${Math.round(c.share * 100)}%`, money(c.perDay), String(c.days), money(c.total), money(c.totalEur)], color: c.included && !c.cap ? COL.ink : COL.muted });
     }
-    pd.push({ bold: true, cells: ['Meals claimed for this stay', '', '', '', money(calc.mealsClaimed), money(calc.mealsClaimedEur)] });
+    pd.push({ bold: true, cells: [ucy ? 'Per diem claimed for this stay' : 'Meals claimed for this stay', '', '', '', money(ucy ? calc.claimed : calc.mealsClaimed), money(ucy ? calc.claimedEur : calc.mealsClaimedEur)] });
   }
-  pd.push({ bold: true, topRule: true, size: 10.5, cells: ['Meals (per diem)', '', '', '', '', `${money(r.mealsEur)} EUR`] });
+  if (ucy) pd.push({ bold: true, topRule: true, size: 10.5, cells: ['Overnight allowance (lump sum)', '', '', '', '', `${money(r.hotel.eur)} EUR`] });
+  pd.push({ bold: true, topRule: !ucy, size: 10.5, cells: ['Meals (per diem)', '', '', '', '', `${money(r.mealsEur)} EUR`] });
   w.table([{ w: 0.34 }, { w: 0.1, align: 'right' }, { w: 0.13, align: 'right' }, { w: 0.09, align: 'right' }, { w: 0.17, align: 'right' }, { w: 0.17, align: 'right' }], pd, { repeatHeader: false });
 
-  // hotel: actual cost, up to the hotel share of the per diem
-  w.heading('Hotel');
-  const hx = trip.expenses?.hotel;
-  const src = r.hotel.actualState === 'entered' && hx ? ` (${money(Number(hx.amount))} ${hx.currency || 'EUR'}${hx.auto ? ', from bank receipts' : ''})` : '';
-  w.table([{ w: 0.75 }, { w: 0.25, align: 'right' }], [
-    { cells: ['Hotel allowance (maximum): hotel share of the per diem', `${money(r.hotel.allowanceEur)} EUR`] },
-    { cells: [`Actual hotel cost${src}`, r.hotel.actualState === 'none' ? 'none' : `${money(r.hotel.actualEur)} EUR`] },
-    { bold: true, topRule: true, size: 10.5, cells: [`Hotel reimbursed (${hotelBasisText(r.hotel)})`, `${money(r.hotel.eur)} EUR`] },
-  ]);
+  // hotel: actual cost, up to the hotel share of the per diem (not under the UCY lump sum)
+  if (!ucy) {
+    w.heading('Hotel');
+    const hx = trip.expenses?.hotel;
+    const src = r.hotel.actualState === 'entered' && hx ? ` (${money(Number(hx.amount))} ${hx.currency || 'EUR'}${hx.auto ? ', from bank receipts' : ''})` : '';
+    w.table([{ w: 0.75 }, { w: 0.25, align: 'right' }], [
+      { cells: ['Hotel allowance (maximum): hotel share of the per diem', `${money(r.hotel.allowanceEur)} EUR`] },
+      { cells: [`Actual hotel cost${src}`, r.hotel.actualState === 'none' ? 'none' : `${money(r.hotel.actualEur)} EUR`] },
+      { bold: true, topRule: true, size: 10.5, cells: [`Hotel reimbursed (${hotelBasisText(r.hotel)})`, `${money(r.hotel.eur)} EUR`] },
+    ]);
+  }
 
   // other expenses
   w.heading('Other expenses');
-  const ex = r.expenses.map((e) => ({ cells: [`${e.category.title}${e.exp.note ? ` – ${e.exp.note}` : ''}${e.exp.auto ? ' (from bank receipts)' : ''}`, `${money(Number(e.exp.amount))} ${e.exp.currency || 'EUR'}`, money(e.eur)] }));
+  const ex = r.expenses.map((e) => ({ cells: [`${e.category.title}${e.exp.note ? ` – ${e.exp.note}` : ''}${e.note ? ` (${e.note})` : e.exp.auto ? ' (from bank receipts)' : ''}`, `${money(Number(e.exp.amount))} ${e.exp.currency || 'EUR'}`, money(e.eur)] }));
   if (!ex.length) ex.push({ cells: ['No other expenses entered.', '', ''], color: COL.muted });
   ex.push({ bold: true, topRule: true, size: 10.5, cells: ['Other expenses', '', `${money(r.expensesEur)} EUR`] });
   w.table([{ title: 'Item', w: 0.58 }, { title: 'Amount', w: 0.21, align: 'right' }, { title: 'EUR', w: 0.21, align: 'right' }], ex);
@@ -231,8 +236,9 @@ function writeSummary(w, { trip, files, schedules, splits, pageOf, logos }) {
   // total
   w.heading('Total claim');
   w.table([{ w: 0.7 }, { w: 0.3, align: 'right' }], [
+    ...(ucy ? [{ cells: ['Overnight allowance (lump sum)', `${money(r.hotel.eur)} EUR`] }] : []),
     { cells: ['Meals (per diem)', `${money(r.mealsEur)} EUR`] },
-    { cells: ['Hotel', `${money(r.hotel.eur)} EUR`] },
+    ...(ucy ? [] : [{ cells: ['Hotel', `${money(r.hotel.eur)} EUR`] }]),
     { cells: ['Other expenses', `${money(r.expensesEur)} EUR`] },
     { bold: true, size: 13, topRule: true, cells: ['Total claim', `${money(r.grand)} EUR`] },
   ]);
@@ -246,7 +252,7 @@ function writeSummary(w, { trip, files, schedules, splits, pageOf, logos }) {
     let first = true;
     for (const s of c.slots) {
       const list = files.filter((f) => f.category === c.key && f.slot === s.key).sort(byDateName);
-      if (c.optional && !list.length) continue;
+      if ((isOptional(c, trip) || s.optional) && !list.length) continue;
       const item = first ? c.title : ''; first = false;
       if (!list.length) { docs.push({ cells: [item, s.label, 'Missing', '', '', '', ''], colors: [COL.ink, COL.ink, COL.bad] }); continue; }
       list.forEach((f, i) => docs.push({ cells: [i === 0 ? item : '', i === 0 ? s.label : '', f.name, f.date ? fmtDate(f.date) : '',
@@ -274,7 +280,7 @@ function caption(page, fonts, rgb, label, f, top) {
   return top - size - (line ? 22 : 9);
 }
 
-async function normalisedJpeg(blob, maxDim = 2400) {
+async function normalisedJpeg(blob, maxDim = 2400, quality = 0.88) {
   // Re-encode so phone photos are upright (EXIF orientation) and not needlessly large
   const bmp = await createImageBitmap(blob, { imageOrientation: 'from-image' });
   const scale = Math.min(1, maxDim / Math.max(bmp.width, bmp.height));
@@ -284,13 +290,13 @@ async function normalisedJpeg(blob, maxDim = 2400) {
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
   bmp.close?.();
-  const out = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', 0.88));
+  const out = await new Promise((res) => canvas.toBlob(res, 'image/jpeg', quality));
   if (!out) throw new Error('image could not be converted');
   return { bytes: new Uint8Array(await out.arrayBuffer()), width: canvas.width, height: canvas.height };
 }
 
-async function addImagePage(pdf, f, fonts, rgb, label) {
-  const img = await normalisedJpeg(f.blob);
+export async function addImagePage(pdf, f, fonts, rgb, label, { maxDim = 2400, quality = 0.88 } = {}) {
+  const img = await normalisedJpeg(f.blob, maxDim, quality);
   const landscape = img.width > img.height * 1.15;
   const size = landscape ? [A4[1], A4[0]] : A4;
   const page = pdf.addPage(size);
@@ -302,23 +308,23 @@ async function addImagePage(pdf, f, fonts, rgb, label) {
   page.drawImage(jpg, { x: M.left + (boxW - w) / 2, y: bottomOfCaption - 10 - h, width: w, height: h });
 }
 
-function addNoticePage(pdf, f, fonts, rgb, label, message) {
+export function addNoticePage(pdf, f, fonts, rgb, label, message) {
   const page = pdf.addPage(A4);
   const y = caption(page, fonts, rgb, label, f, A4[1] - M.top);
   page.drawText(message, { x: M.left, y: y - 30, size: 11, font: fonts.reg, color: rgb(...COL.bad), maxWidth: A4[0] - M.left - M.right, lineHeight: 15 });
 }
 
-async function addPdfPages(PDFLib, pdf, f) {
+export async function addPdfPages(PDFLib, pdf, f, { scale = 2, quality, forceRaster = false } = {}) {
   const bytes = new Uint8Array(await f.blob.arrayBuffer());
   let src = null;
   try { src = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false }); } catch { src = null; }
-  if (src && !src.isEncrypted && src.getPageCount() > 0) {
+  if (!forceRaster && src && !src.isEncrypted && src.getPageCount() > 0) {
     const pages = await pdf.copyPages(src, src.getPageIndices());
     pages.forEach((p) => pdf.addPage(p));
     return;
   }
-  // Encrypted or unusual PDFs: place an image of each page instead
-  const imgs = await renderPdfPages(f.blob, 2);
+  // Encrypted or unusual PDFs (or too large for a form upload): place an image of each page instead
+  const imgs = await renderPdfPages(f.blob, scale, quality);
   for (const im of imgs) {
     const jpg = await pdf.embedJpg(new Uint8Array(await im.blob.arrayBuffer()));
     pdf.addPage([im.width, im.height]).drawImage(jpg, { x: 0, y: 0, width: im.width, height: im.height });
@@ -326,7 +332,7 @@ async function addPdfPages(PDFLib, pdf, f) {
 }
 
 /** "n / N" in the visual bottom-right corner of every page, whatever the page's rotation. */
-function stampPageNumbers(pdf, font, PDFLib) {
+export function stampPageNumbers(pdf, font, PDFLib) {
   const { rgb, degrees } = PDFLib;
   const pages = pdf.getPages(), n = pages.length, size = 7.5, m = 12;
   pages.forEach((page, i) => {

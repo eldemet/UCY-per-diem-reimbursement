@@ -1,18 +1,21 @@
 import * as db from './db.js';
 import { loadSchedules, findCountry, scheduleToCsv, importScheduleCsv, invalidateSchedules, scheduleFor } from './rates.js';
 import { eurRate, COMMON_CURRENCIES } from './fx.js';
-import { DEFAULT_SPLITS, COMPONENT_LABELS, money, nightsBetween, hotelReimbursement } from './perdiem.js';
-import { CATEGORIES, CAT, missingSlots, slotCount, INBOX, typeOptions, typeLabel } from './categories.js';
+import { DEFAULT_SPLITS, COMPONENT_LABELS, money, nightsBetween, hotelReimbursement, RULES } from './perdiem.js';
+import { CATEGORIES, CAT, missingSlots, slotCount, INBOX, typeOptions, typeLabel, isOptional, categoryHint, migrateSlot } from './categories.js';
 import { analyze, thumbnailOnly } from './suggest.js';
 import { classify, suggestTripFromDocs } from './classify.js';
-import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug, hotelActual, hotelBasisText, expenseEur } from './trip.js';
+import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug, hotelActual, hotelBasisText, expenseEur, rulesOf, eventWindow, mealDaysOf } from './trip.js';
+import { ENTITIES, AIRPORT_OPTIONS, formsFor, formAnswers, attachmentPlan, LINKS } from './ucyform.js';
+import { buildSubmission, submissionZip, submissionZipName, fmtMB } from './submission.js';
+import { OFFICIAL_DATASET_URL } from './official.js';
 import { summaryHtml, setSummaryLogos } from './summary.js';
 import { exportZip, readZip, storeImport, conflicts, download } from './zip.js';
 import { buildPackage, printPdf } from './package.js';
 import { initInstall, onInstallChange, isStandalone, device, installOffered, promptInstall, appUrl, qrSvg } from './install.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.6.0';
+const APP_VERSION = '1.7.0';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -22,7 +25,14 @@ const fmtSize = (b) => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max
 const eur = (n) => (n === null || n === undefined) ? '—' : '€' + money(n);
 const ACCEPT = 'application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic,.webp';
 
-const state = { schedules: [], splits: DEFAULT_SPLITS, highlight: new Set() };
+const DEFAULT_PROFILE = { entity: 'Κέντρο Aριστείας για Έρευνα και Καινοτομία - «ΚΟΙΟΣ»', department: '', rules: 'ucy' };
+const state = { schedules: [], splits: DEFAULT_SPLITS, profile: DEFAULT_PROFILE, highlight: new Set() };
+
+/** A new trip with the person's saved UCY details and default rules. */
+function freshTrip(over = {}) {
+  const p = state.profile;
+  return newTrip({ entity: p.entity || '', department: p.department || '', rules: p.rules || 'ucy', ...over });
+}
 initInstall(); // as early as possible, so the browser's install offer is not missed
 const main = $('#main');
 let objectUrls = [];
@@ -33,15 +43,32 @@ async function init() {
   try {
     state.schedules = await loadSchedules();
     state.splits = await db.getKV('splits', DEFAULT_SPLITS);
+    state.profile = { ...DEFAULT_PROFILE, ...(await db.getKV('profile', {})) };
+    await migrateFiles();
   } catch (e) {
     main.innerHTML = `<div class="page"><h1>Storage is not available</h1><p>${esc(e.message)}. Private browsing modes can block it; open the app in a normal window.</p></div>`;
     return;
   }
   loadSummaryLogos();
   window.addEventListener('hashchange', route);
+  // in-page links ("Sort them") scroll without changing the route
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-scroll]');
+    if (!a) return;
+    e.preventDefault();
+    document.getElementById(a.getAttribute('href').slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
   $('#importInput').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importZipFlow(f); });
   registerSW();
   route();
+}
+
+/** One-off: e-tickets used to be filed as "Ticket booking". */
+async function migrateFiles() {
+  if (await db.getKV('migrated-1.7', false)) return;
+  const all = await db.getAllFiles();
+  for (const f of all) { const to = migrateSlot(f); if (to) await db.updateFile(f.id, to); }
+  await db.setKV('migrated-1.7', true);
 }
 
 async function loadSummaryLogos() {
@@ -272,7 +299,7 @@ async function renderTrips() {
   </div>`;
   state.highlight = new Set();
   const create = async () => {
-    const t = newTrip();
+    const t = freshTrip();
     t.perDiem.segments[0].nightsAuto = true;
     await db.putTrip(t);
     location.hash = `#/trip/${t.id}`;
@@ -281,7 +308,7 @@ async function renderTrips() {
     const list = [...e.target.files];
     e.target.value = '';
     if (!list.length) return;
-    const t = newTrip({ title: '' });
+    const t = freshTrip({ title: '' });
     t.perDiem.segments[0].nightsAuto = true;
     await db.putTrip(t);
     await storeDocuments(t.id, list);
@@ -312,6 +339,7 @@ function countryOptions(schedule, selected) {
  */
 function mountSegments(container, ctx) {
   const splits = () => state.splits;
+  const rules = () => (ctx.rules ? ctx.rules() : 'capped');
 
   function segCard(seg, i, row) {
     const { schedule, outOfRange, rate, calc, eurRate } = row;
@@ -320,6 +348,8 @@ function mountSegments(container, ctx) {
     const iso = rate?.iso || country?.iso || '';
     const curName = rate?.currency || country?.currency || '';
     const showFx = rate && iso !== 'EUR';
+    const ucy = rules() === 'ucy';
+    const prov = seg.provided || {};
     return `
     <div class="seg" data-seg="${seg.id}">
       <div class="seg-head">
@@ -334,11 +364,18 @@ function mountSegments(container, ctx) {
         <label class="field"><span>Nights</span><input type="number" inputmode="numeric" min="0" step="1" data-k="nights" value="${esc(seg.nights)}"></label>
         <label class="field"><span>Reduction %</span><input type="number" inputmode="decimal" min="0" max="100" step="1" data-k="reductionPct" value="${esc(seg.reductionPct || 0)}"></label>
       </div>
+      ${ucy ? `
+      <div class="seg-provided">
+        <span class="seg-provided-label">Meals provided by the organisers</span>
+        <label class="field field-inline"><span>Lunches</span><input type="number" inputmode="numeric" min="0" step="1" data-k="provided" data-c="lunch" value="${esc(prov.lunch || 0)}"></label>
+        <label class="field field-inline"><span>Dinners</span><input type="number" inputmode="numeric" min="0" step="1" data-k="provided" data-c="dinner" value="${esc(prov.dinner || 0)}"></label>
+        <span class="muted">Each is deducted at 20%, light lunches and dinners included.</span>
+      </div>` : `
       <fieldset class="seg-toggle">
         <legend>Hotel booking</legend>
         <label><input type="radio" name="bf-${seg.id}" value="1" data-k="breakfast" ${seg.breakfastIncluded ? 'checked' : ''}> Includes breakfast</label>
         <label><input type="radio" name="bf-${seg.id}" value="0" data-k="breakfast" ${seg.breakfastIncluded ? '' : 'checked'}> Without breakfast</label>
-      </fieldset>
+      </fieldset>`}
       ${rate ? `
       <div class="seg-rate">
         <p>Daily rate <b data-cell="rate">${money(rate.amount)} ${esc(curName)}</b>
@@ -368,17 +405,29 @@ function mountSegments(container, ctx) {
             <td class="n" data-cell="eur">${money(c.totalEur)}</td>
           </tr>`).join('')}
         </tbody>
-        <tfoot><tr><td>Meals to claim</td><td></td><td></td><td></td><td class="n" data-cell="mealsClaimed">${money(calc.mealsClaimed)}</td><td class="n" data-cell="mealsClaimedEur">${money(calc.mealsClaimedEur)}</td></tr></tfoot>
+        <tfoot><tr><td>${ucy ? 'Per diem to claim' : 'Meals to claim'}</td><td></td><td></td><td></td><td class="n" data-cell="mealsClaimed">${money(ucy ? calc.claimed : calc.mealsClaimed)}</td><td class="n" data-cell="mealsClaimedEur">${money(ucy ? calc.claimedEur : calc.mealsClaimedEur)}</td></tr></tfoot>
       </table>
       </div>` : `<p class="muted seg-empty">Choose a country and city to see the daily rate.</p>`}
     </div>`;
   }
 
-  function compute() { return computeSegments(ctx.segments, state.schedules, ctx.date(), splits()); }
+  function compute() { return computeSegments(ctx.segments, state.schedules, ctx.date(), splits(), rules()); }
 
   function totalsHtml(res) {
     const t = res.totals;
     const missingFx = res.rows.some((r) => r.rate && !r.eurRate);
+    if (rules() === 'ucy') {
+      const total = t.mealsEur === null || t.overnightEur === null ? null : Math.round((t.mealsEur + t.overnightEur) * 100) / 100;
+      return `<div class="seg-total">
+        <div class="seg-total-main"><span>Per diem to claim</span><b>${eur(total)}</b></div>
+        <dl class="seg-break">
+          <div><dt>Overnight allowance (lump sum)</dt><dd>${eur(t.overnightEur)}</dd></div>
+          <div><dt>Meals</dt><dd>${eur(t.mealsEur)}</dd></div>
+        </dl>
+        <p class="seg-why">UCY policy 228/2026: 60% of the daily rate for each night, without receipts, plus 20% each for lunch and dinner, less any meals provided. Meals on the departure and return days count half, which comes to one full day of meals per night.</p>
+        ${missingFx ? '<p class="seg-why">Add the EUR rate for every stay to see the totals in euro.</p>' : ''}
+      </div>`;
+    }
     const actual = ctx.hotelActual ? ctx.hotelActual() : { eur: null, state: 'missing' };
     const h = hotelReimbursement(t.hotelAllowanceEur, actual.eur);
     const total = t.mealsEur === null || h.eur === null ? null : Math.round((t.mealsEur + h.eur) * 100) / 100;
@@ -418,8 +467,9 @@ function mountSegments(container, ctx) {
         const d = tr.querySelector('input.days');
         if (d !== document.activeElement) d.value = c.days;
       });
-      card.querySelector('[data-cell="mealsClaimed"]').textContent = money(calc.mealsClaimed);
-      card.querySelector('[data-cell="mealsClaimedEur"]').textContent = money(calc.mealsClaimedEur);
+      const ucyNow = rules() === 'ucy';
+      card.querySelector('[data-cell="mealsClaimed"]').textContent = money(ucyNow ? calc.claimed : calc.mealsClaimed);
+      card.querySelector('[data-cell="mealsClaimedEur"]').textContent = money(ucyNow ? calc.claimedEur : calc.mealsClaimedEur);
       const rc = card.querySelector('[data-cell="rate"]');
       if (rc) rc.textContent = `${money(rate.amount)} ${rate.currency}`;
       card.querySelector('[data-cell="customTag"]')?.classList.toggle('hidden', !rate.custom);
@@ -462,6 +512,9 @@ function mountSegments(container, ctx) {
       seg.fx = v > 0 ? { rate: v, source: 'Entered by hand', date: today(), manual: true } : null;
       const src = el.closest('.seg-fx')?.querySelector('[data-cell="fxsrc"]');
       if (src) src.textContent = v > 0 ? 'Entered by hand' : 'No rate yet';
+    } else if (k === 'provided') {
+      seg.provided = { ...(seg.provided || {}), [el.dataset.c]: Math.max(0, parseInt(el.value, 10) || 0) };
+      if (seg.days) delete seg.days[el.dataset.c];   // the provided meals set the days again
     } else if (k === 'days') {
       const v = el.value === '' ? null : Math.max(0, parseInt(el.value, 10) || 0);
       seg.days = { ...(seg.days || {}) };
@@ -564,13 +617,37 @@ async function renderTrip(id) {
         <label class="field"><span>Destination city</span><input data-f="destCity" value="${esc(trip.destCity)}" placeholder="e.g. Brussels"></label>
         <label class="field"><span>Project / budget code</span><input data-f="project" value="${esc(trip.project)}"></label>
         <label class="field"><span>Status</span><select data-f="status">${STATUSES.map((s) => `<option value="${s.key}" ${trip.status === s.key ? 'selected' : ''}>${s.label}</option>`).join('')}</select></label>
+        <label class="field"><span>Event starts</span><input type="date" data-f="eventFrom" value="${esc(trip.eventFrom || '')}"></label>
+        <label class="field"><span>Event ends</span><input type="date" data-f="eventTo" value="${esc(trip.eventTo || '')}" min="${esc(trip.eventFrom || '')}"></label>
+        <p class="span-2 field-note" id="eventNote"></p>
         <label class="field span-2"><span>Notes</span><textarea data-f="notes" rows="2">${esc(trip.notes)}</textarea></label>
       </div>
       <datalist id="airports"><option value="LCA">Larnaca</option><option value="PFO">Paphos</option></datalist>
+      <fieldset class="ucy-details">
+        <legend>${icon('form')} For the UCY form</legend>
+        <div class="grid grid-2">
+          <label class="field span-2"><span>Τμήμα / Οντότητα <span class="muted">(entity)</span></span><select data-f="entity">
+            <option value="">Choose…</option>${ENTITIES.map((e) => `<option ${e === trip.entity ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select></label>
+          <label class="field"><span>Τμήμα <span class="muted">(department code)</span></span><input data-f="department" value="${esc(trip.department || '')}" placeholder="e.g. ΗΜΜΥ"></label>
+          <label class="field"><span>Άρθρο <span class="muted">(budget article)</span></span><input data-f="article" value="${esc(trip.article || '')}"></label>
+          <label class="field span-2"><span>Getting to the airport in Cyprus</span><select data-f="airport">${AIRPORT_OPTIONS.map((o) => `<option value="${o.key}" ${(trip.airport || '') === o.key ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
+          <label class="check span-2"><input type="checkbox" data-f="agencyPays" ${trip.agencyPays ? 'checked' : ''}> The University pays the travel agency for the air ticket</label>
+          <label class="check span-2"><input type="checkbox" data-f="advance" ${trip.advance ? 'checked' : ''}> Advance payment before the trip <span class="muted">(two forms: before departure and after return)</span></label>
+          <label class="check span-2"><input type="checkbox" data-f="otherFunding" ${trip.otherFunding ? 'checked' : ''}> Another body covers part of the trip</label>
+          <label class="field span-2 ${trip.otherFunding ? '' : 'hidden'}" data-wrap="otherFunding"><span>What it covers <span class="muted">(body, accommodation, meals, amount)</span></span><input data-f="otherFundingDetails" value="${esc(trip.otherFundingDetails || '')}"></label>
+          <label class="field"><span>Traveller <span class="muted">(only if not you)</span></span><input data-f="traveller" value="${esc(trip.traveller || '')}"></label>
+          <label class="field"><span>Days of meal allowance</span><input type="number" inputmode="numeric" min="0" step="1" data-f="mealDays" value="${trip.mealDays ?? ''}" placeholder="${mealDaysOf({ ...trip, mealDays: null })}"></label>
+          <label class="field span-2"><span>Comments for the office</span><textarea data-f="formComments" rows="2">${esc(trip.formComments || '')}</textarea></label>
+        </div>
+      </fieldset>
     </section>
 
     <section class="block" aria-labelledby="h-pd">
       <h2 id="h-pd">Per diem</h2>
+      <fieldset class="rules-toggle">
+        <legend>How the stay is paid</legend>
+        ${Object.values(RULES).map((r) => `<label class="rule-opt"><input type="radio" name="rules" value="${r.key}" ${rulesOf(trip) === r.key ? 'checked' : ''}><span><b>${esc(r.label)}</b><span class="muted">${esc(r.help)}</span></span></label>`).join('')}
+      </fieldset>
       <div id="segs"></div>
     </section>
 
@@ -599,6 +676,15 @@ async function renderTrip(id) {
         <button class="btn btn-danger-outline" id="deleteTrip">${icon('trash')} Delete trip</button>
       </div>
     </section>
+
+    <section class="block" aria-labelledby="h-ucy">
+      <h2 id="h-ucy">Submit to UCY</h2>
+      <p class="muted">The answers for the University’s electronic form, and one PDF per attachment (Επισυναπτόμενο 1–8) under the form’s 10 MB limit, so the office can fill it in directly.</p>
+      <div class="page-actions">
+        <button class="btn btn-primary" id="ucyZip">${icon('zip')} Download everything for the office (ZIP)</button>
+      </div>
+      <div id="ucyForms"></div>
+    </section>
   </div>`;
 
   const saveState = $('#saveState');
@@ -613,10 +699,24 @@ async function renderTrip(id) {
     renderTotals();
     if (editorReady) editor.updateTotals();
     updateHotelHint();
+    renderEventNote();
+    renderSubmissionSoon();
+    const md = $('[data-f="mealDays"]');
+    if (md) md.placeholder = mealDaysOf({ ...trip, mealDays: null });
+  }
+  function renderEventNote() {
+    const el = $('#eventNote');
+    const ev = eventWindow(trip);
+    if (!ev) { el.textContent = 'Optional. Costs are claimable from the day before the event to the day after.'; el.classList.remove('is-warn'); return; }
+    const off = [ev.early ? `leaves before ${fmtDate(ev.from)}` : '', ev.late ? `returns after ${fmtDate(ev.until)}` : ''].filter(Boolean);
+    el.textContent = off.length ? `The trip ${off.join(' and ')}: costs are claimable from the day before the event to the day after, so the office may not pay the extra days.`
+      : `The trip is within the claimable period, ${fmtDate(ev.from)} to ${fmtDate(ev.until)}.`;
+    el.classList.toggle('is-warn', off.length > 0);
   }
   function updateHotelHint() {
     const el = main.querySelector('[data-hotelhint]');
     if (!el) return;
+    if (rulesOf(trip) === 'ucy') { el.textContent = ''; return; }
     const h = computeTrip(trip, state.schedules, state.splits).hotel;
     el.textContent = h.basis === 'actual' || h.basis === 'cap'
       ? `Reimbursed ${eur(h.eur)}: ${hotelBasisText(h)} of ${eur(h.allowanceEur)}.`
@@ -631,9 +731,11 @@ async function renderTrip(id) {
     const toSort = files.filter((f) => f.category === INBOX).length;
     $('#totals').innerHTML = `${toSort ? `<div class="callout callout-warn">${icon('warn')}<p>${toSort} document${toSort === 1 ? ' is' : 's are'} not sorted yet. <a href="#h-intake" data-scroll>Sort them</a> so the checklist and amounts are complete.</p></div>` : ''}
       <table class="totals">
+        ${r.rules === 'ucy' ? `<tr><td>Overnight allowance <span class="muted">(lump sum, 60% of the daily rate, no receipt)</span></td><td class="n">${eur(r.hotel.eur)}</td></tr>
+        <tr><td>Meals <span class="muted">(lunch and dinner, 20% each)</span></td><td class="n">${eur(r.mealsEur)}</td></tr>` : `
         <tr><td>Meals (per diem)</td><td class="n">${eur(r.mealsEur)}</td></tr>
-        <tr><td>Hotel <span class="muted">(${esc(hotelBasisText(r.hotel))}${r.hotel.actualEur > 0 && r.hotel.allowanceEur !== null ? `: actual ${eur(r.hotel.actualEur)}, maximum ${eur(r.hotel.allowanceEur)}` : ''})</span></td><td class="n">${eur(r.hotel.eur)}</td></tr>
-        ${r.expenses.map((e) => `<tr class="sub"><td>${esc(e.category.title)}</td><td class="n">${eur(e.eur)}</td></tr>`).join('')}
+        <tr><td>Hotel <span class="muted">(${esc(hotelBasisText(r.hotel))}${r.hotel.actualEur > 0 && r.hotel.allowanceEur !== null ? `: actual ${eur(r.hotel.actualEur)}, maximum ${eur(r.hotel.allowanceEur)}` : ''})</span></td><td class="n">${eur(r.hotel.eur)}</td></tr>`}
+        ${r.expenses.map((e) => `<tr class="sub"><td>${esc(e.category.title)}${e.note ? ` <span class="muted">(${esc(e.note)})</span>` : ''}</td><td class="n">${eur(e.eur)}</td></tr>`).join('')}
         <tr><td>Other expenses</td><td class="n">${eur(r.expensesEur)}</td></tr>
         <tr class="grand"><td>Total claim</td><td class="n">${eur(r.grand)}</td></tr>
       </table>
@@ -641,13 +743,130 @@ async function renderTrip(id) {
         : `<div class="callout callout-ok">${icon('check')}<p>All documents are in.</p></div>`}`;
   }
 
+  // ------------------------------------------------------------ Submit to UCY
+  let subTimer = null;
+  function renderSubmissionSoon() { clearTimeout(subTimer); subTimer = setTimeout(renderSubmission, 250); }
+  const formByKey = (k) => formsFor(trip).find((f) => f.key === k);
+  function renderSubmission() {
+    const el = $('#ucyForms');
+    if (!el) return;
+    const toSort = files.filter((f) => f.category === INBOX).length;
+    el.innerHTML = formsFor(trip).map((form) => {
+      const answers = formAnswers(trip, files, state.schedules, state.splits, form);
+      const plan = attachmentPlan(form, files, trip);
+      const missingA = answers.filter((x) => x.missing).length;
+      return `<div class="ucyform" data-form="${form.key}">
+        <div class="ucyform-head">
+          <div><h3 lang="el">${esc(form.title)}</h3><p class="muted">${esc(form.en)}. ${esc(form.when)}</p></div>
+          <div class="page-actions">
+            <a class="btn btn-small" href="${esc(form.link)}" target="_blank" rel="noopener">${icon('link')} Open the form</a>
+            <button class="btn btn-small" data-sheet="${form.key}">${icon('download')} Answers sheet</button>
+          </div>
+        </div>
+        ${form.assumed ? `<div class="callout">${icon('warn')}<p>The before-departure form was not available to check. These answers follow the single form; check it for anything extra.</p></div>` : ''}
+        ${missingA ? `<div class="callout callout-warn">${icon('warn')}<p>${missingA} answer${missingA === 1 ? ' is' : 's are'} missing. Fill ${missingA === 1 ? 'it' : 'them'} in under Trip details, “For the UCY form”.</p></div>` : ''}
+        <ol class="answers">${answers.map((x, i) => `
+          <li class="${x.missing ? 'is-missing' : ''}">
+            <span class="q-n">${esc(x.n)}</span>
+            <div class="q-body"><span class="q" lang="el">${esc(x.q)}</span><span class="q-en">${esc(x.en)}</span>
+              <span class="a" lang="el">${x.a ? esc(x.a).replace(/\n/g, '<br>') : x.missing ? 'Missing' : '—'}</span></div>
+            ${x.a ? `<button class="btn-icon" data-copy="${form.key}:${i}" title="Copy answer ${esc(x.n)}">${icon('copy')}<span class="sr">Copy answer ${esc(x.n)}</span></button>` : '<span></span>'}
+          </li>`).join('')}</ol>
+        <h4 class="atts-head">Attachments</h4>
+        <ul class="atts">${plan.map((a) => `
+          <li class="${a.docs.length ? '' : 'is-empty'} ${a.required && !a.docs.length ? 'is-missing' : ''}">
+            <span class="att-n">${a.n}</span>
+            <div class="att-body"><span class="q" lang="el">Επισυναπτόμενο ${a.n} – ${esc(a.title)}</span>
+              <span class="muted">${a.docs.length ? `${a.docs.length} document${a.docs.length === 1 ? '' : 's'}: ${esc([...new Set(a.docs.map((d) => d.label))].join('; '))}` : a.required ? 'Required: nothing filed yet' : 'Nothing for this attachment'}</span></div>
+            ${a.docs.length ? `<button class="btn btn-small" data-att="${form.key}:${a.n}">${icon('download')} PDF</button>` : '<span></span>'}
+          </li>`).join('')}</ul>
+      </div>`;
+    }).join('') + (toSort ? `<div class="callout callout-warn">${icon('warn')}<p>${toSort} document${toSort === 1 ? ' is' : 's are'} not sorted and will not be attached. <a href="#h-intake" data-scroll>Sort them</a> first.</p></div>` : '')
+      + (rulesOf(trip) === 'ucy' && files.some((f) => f.category === 'hotel') ? `<p class="muted">Hotel documents are not attached: under the UCY policy the overnight allowance is paid without receipts. For an approved exception, choose “Actual hotel cost” under Per diem.</p>` : '');
+  }
+
+  let subBusy = false;
+  async function runSubmission(label, work) {
+    if (subBusy) return;
+    subBusy = true;
+    const buttons = $$('#ucyZip, #ucyForms button');
+    buttons.forEach((b) => { b.disabled = true; });
+    const t = toast(label, { timeout: 0 });
+    try {
+      await work((msg) => { t.querySelector('span').textContent = msg; });
+    } catch (err) {
+      toast(`Could not prepare the files: ${err.message}`, { error: true, timeout: 9000 });
+    } finally {
+      t.remove(); subBusy = false;
+      buttons.forEach((b) => { b.disabled = false; });
+    }
+  }
+  const warnText = (w) => (w.length ? ` Check: ${w.slice(0, 2).join('; ')}${w.length > 2 ? ` (+${w.length - 2} more)` : ''}.` : '');
+
+  $('#ucyForms').addEventListener('click', async (e) => {
+    const copy = e.target.closest('[data-copy]');
+    if (copy) {
+      const [fk, i] = copy.dataset.copy.split(':');
+      const x = formAnswers(trip, files, state.schedules, state.splits, formByKey(fk))[Number(i)];
+      try { await navigator.clipboard.writeText(x.a); toast(`Copied answer ${x.n}`); }
+      catch { toast('This browser does not allow copying here. Select the text instead.', { error: true }); }
+      return;
+    }
+    const att = e.target.closest('[data-att]'), sheet = e.target.closest('[data-sheet]');
+    if (!att && !sheet) return;
+    const [fk, n] = (att ? att.dataset.att : sheet.dataset.sheet).split(':');
+    const form = formByKey(fk);
+    if (att) {
+      await runSubmission(`Preparing attachment ${n}…`, async (say) => {
+        const res = await buildSubmission(trip, state.schedules, state.splits, { forms: [form], only: Number(n), onProgress: say });
+        const a = res.forms[0].built[0];
+        if (a.parts.length === 1) download(a.parts[0].blob, a.parts[0].name);
+        else {
+          const zip = new window.JSZip();
+          a.parts.forEach((p) => zip.file(p.name, p.blob));
+          download(await zip.generateAsync({ type: 'blob', compression: 'STORE' }), `Επισυναπτόμενο ${a.n}.zip`);
+        }
+        toast(`Saved attachment ${a.n}: ${a.parts.length} file${a.parts.length === 1 ? '' : 's'}, ${fmtMB(a.parts.reduce((s, p) => s + p.size, 0))}.${warnText(a.warnings)}`, { timeout: 8000 });
+      });
+    } else {
+      await runSubmission('Preparing the answers sheet…', async (say) => {
+        const res = await buildSubmission(trip, state.schedules, state.splits, { forms: [form], onProgress: say });
+        const x = res.forms[0];
+        download(x.answersPdf, `Στοιχεία φόρμας - ${slug(tripLabel(trip))}.pdf`);
+        toast(`Saved the answers sheet.${warnText(res.warnings)}`, { timeout: 7000 });
+      });
+    }
+  });
+  $('#ucyZip').addEventListener('click', () => runSubmission('Preparing the files for the office…', async (say) => {
+    const res = await buildSubmission(trip, state.schedules, state.splits, { onProgress: say });
+    say('Packing the ZIP…');
+    const blob = await submissionZip(trip, res);
+    const name = submissionZipName(trip);
+    download(blob, name);
+    const n = res.forms.reduce((k, x) => k + x.built.reduce((m, a) => m + a.parts.length, 0), 0);
+    toast(`Saved ${name}: ${n} attachment file${n === 1 ? '' : 's'} and the answers, ${fmtMB(blob.size)}.${warnText(res.warnings)}`, { timeout: 9000 });
+  }));
+
   // details form
   main.querySelector('[aria-labelledby="h-details"]').addEventListener('input', (e) => {
     const f = e.target.dataset.f;
     if (!f) return;
-    let v = e.target.value;
+    let v = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (f === 'origin' || f === 'destCode') { v = v.toUpperCase(); e.target.value = v; }
+    if (f === 'mealDays') v = v === '' ? null : Math.max(0, parseInt(v, 10) || 0);
     trip[f] = v;
+    if (f === 'otherFunding') main.querySelector('[data-wrap="otherFunding"]').classList.toggle('hidden', !v);
+    if (f === 'eventFrom') $('[data-f="eventTo"]').min = v || '';
+    if (f === 'airport') {
+      // parking receipts only matter with a car parked at the airport
+      const hasParking = files.some((x) => x.category === 'parking');
+      if (v === 'carParking' || hasParking) delete trip.na.parking; else trip.na.parking = true;
+      renderDocs();
+    }
+    if (f === 'depart' || f === 'return') {
+      const md = $('[data-f="mealDays"]');
+      if (md) md.placeholder = mealDaysOf({ ...trip, mealDays: null });
+    }
     if (f === 'depart' || f === 'return') {
       $('[data-f="return"]').min = trip.depart || '';
       const segs = trip.perDiem.segments;
@@ -662,6 +881,7 @@ async function renderTrip(id) {
   const editor = mountSegments($('#segs'), {
     segments: trip.perDiem.segments,
     date: () => trip.depart,
+    rules: () => rulesOf(trip),
     hotelActual: () => hotelActual(trip),
     hotelMissingText: 'Enter the hotel’s amount paid under Expenses and checklist (or tick Not needed there).',
     onChange: ({ structural }) => {
@@ -675,6 +895,11 @@ async function renderTrip(id) {
   });
 
   editorReady = true;
+  main.querySelector('.rules-toggle').addEventListener('change', (e) => {
+    if (e.target.name !== 'rules') return;
+    trip.rules = e.target.value;
+    editor.render(); renderDocs(); changed();
+  });
 
   // ------------------------------------------------------------ documents
   const docs = $('#docs');
@@ -794,30 +1019,33 @@ async function renderTrip(id) {
 
   // --- the checklist (items with their slots and filed documents)
   function renderDocs() {
+    const ucy = rulesOf(trip) === 'ucy';
     docs.innerHTML = CATEGORIES.map((c) => {
       const na = !!trip.na[c.key];
+      const optional = isOptional(c, trip);
       const exp = trip.expenses[c.key] || {};
       const catFiles = files.filter((f) => f.category === c.key);
-      const missing = na ? 0 : c.slots.filter((s) => !catFiles.some((f) => f.slot === s.key)).length;
-      const stateTxt = na ? 'Not needed' : c.optional ? (catFiles.length ? `${catFiles.length} file${catFiles.length === 1 ? '' : 's'}` : 'Optional')
+      const missing = na ? 0 : c.slots.filter((s) => !s.optional && !catFiles.some((f) => f.slot === s.key)).length;
+      const stateTxt = na ? 'Not needed' : optional ? (catFiles.length ? `${catFiles.length} file${catFiles.length === 1 ? '' : 's'}` : 'Optional')
         : missing ? `${missing} missing` : 'Complete';
       const cur = exp.currency || 'EUR';
-      const cand = c.expense ? docsTotal(c.key) : null;
+      const showExp = c.expense && !(c.key === 'hotel' && ucy);
+      const cand = showExp ? docsTotal(c.key) : null;
       let expHint = '';
       if (exp.auto && exp.source) expHint = `Filled in from the ${esc(exp.source)}.`;
       else if (cand && !(Number(exp.amount) === cand.amount && cur === cand.currency)) {
         expHint = `Documents total ${money(cand.amount)} ${esc(cand.currency)} (${esc(cand.source)}). <button class="link-btn" data-act="use-total">Use it</button>`;
       }
       return `
-      <div class="cat ${na ? 'is-na' : ''} ${c.optional ? 'is-optional' : ''} ${!na && !c.optional && !missing ? 'is-done' : ''}" data-cat="${c.key}">
+      <div class="cat ${na ? 'is-na' : ''} ${optional ? 'is-optional' : ''} ${!na && !optional && !missing ? 'is-done' : ''}" data-cat="${c.key}">
         <div class="cat-head">
           <span class="cat-ico">${icon(c.icon)}</span>
-          <div class="cat-title"><h3>${esc(c.title)}</h3><p class="muted">${esc(c.hint)}</p></div>
-          <span class="cat-state">${!na && !c.optional && !missing ? icon('check') : ''}${esc(stateTxt)}</span>
-          ${c.optional ? '' : `<label class="na"><input type="checkbox" data-na ${na ? 'checked' : ''}> Not needed</label>`}
+          <div class="cat-title"><h3>${esc(c.title)}</h3><p class="muted">${esc(categoryHint(c, trip))}</p></div>
+          <span class="cat-state">${!na && !optional && !missing ? icon('check') : ''}${esc(stateTxt)}</span>
+          ${optional ? '' : `<label class="na"><input type="checkbox" data-na ${na ? 'checked' : ''}> Not needed</label>`}
         </div>
         ${na ? '' : `<div class="cat-body">
-          ${c.expense ? `
+          ${showExp ? `
           <div class="exp">
             <label class="field"><span>Amount paid</span><input type="number" inputmode="decimal" min="0" step="0.01" data-exp="amount" value="${esc(exp.amount ?? '')}"></label>
             <label class="field"><span>Currency</span><select data-exp="currency">${currencyOptions(cur)}</select></label>
@@ -830,7 +1058,7 @@ async function renderTrip(id) {
             const list = catFiles.filter((f) => f.slot === s.key).sort((a, b) => (a.date || '9').localeCompare(b.date || '9') || byName(a, b));
             return `<div class="slot ${list.length ? 'has-files' : ''}" data-slot="${s.key}">
               <div class="slot-head">
-                <h4>${esc(s.label)}</h4>
+                <h4>${esc(s.label)}${s.optional ? ' <span class="muted">(if any)</span>' : ''}</h4>
                 <label class="btn btn-small btn-add">${icon('upload')} Add<input type="file" multiple accept="${ACCEPT}" data-upload class="sr"></label>
               </div>
               ${list.length ? `<ul class="docs">${list.map(docRow).join('')}</ul>` : `<p class="drop-hint">Nothing yet. File it from the documents above, or drop it here.</p>`}
@@ -1227,10 +1455,15 @@ function printHtml(html) {
 async function renderCalc() {
   const st = await db.getKV('calc', null) || { depart: '', return: '', segments: [newSegment({ nightsAuto: true })] };
   st.hotel ||= { amount: '', currency: 'EUR', eurRate: null, none: false };
+  st.rules ||= state.profile.rules || 'ucy';
   main.innerHTML = `
   <div class="page">
     <div class="page-head"><h1>Per diem calculator</h1></div>
-    <p class="lede">Daily rate × (1 − reduction) × share × days. The shares follow your spreadsheet: with breakfast, hotel 60%, lunch 20%, dinner 20%; without breakfast, hotel 50%, breakfast 10%, lunch 20%, dinner 20% (change them in Settings). The meal shares are paid as per diem. The hotel share is a ceiling: the hotel is paid at its actual cost, up to that amount.</p>
+    <p class="lede">Daily rate × (1 − reduction) × share × days. Under the UCY policy (228/2026) the overnight allowance is 60% of the daily rate, paid as a lump sum without receipts, and lunch and dinner are 20% each, less meals provided. With actual hotel costs, the hotel is paid at its cost up to the hotel share, and the shares follow your spreadsheet (change them in Settings).</p>
+    <fieldset class="rules-toggle">
+      <legend>How the stay is paid</legend>
+      ${Object.values(RULES).map((r) => `<label class="rule-opt"><input type="radio" name="rules" value="${r.key}" ${st.rules === r.key ? 'checked' : ''}><span><b>${esc(r.label)}</b><span class="muted">${esc(r.help)}</span></span></label>`).join('')}
+    </fieldset>
     <section class="block">
       <div class="grid grid-2">
         <label class="field"><span>Departure date</span><input type="date" data-c="depart" value="${esc(st.depart)}"></label>
@@ -1238,7 +1471,7 @@ async function renderCalc() {
       </div>
       <p class="muted">The dates pick the rate schedule and the exchange-rate date, and set the number of nights.</p>
     </section>
-    <section class="block" id="calcHotel" aria-labelledby="h-chotel">
+    <section class="block ${st.rules === 'ucy' ? 'hidden' : ''}" id="calcHotel" aria-labelledby="h-chotel">
       <h2 id="h-chotel">Actual hotel cost</h2>
       <div class="grid grid-4">
         <label class="field"><span>Hotel cost paid</span><input type="number" inputmode="decimal" min="0" step="0.01" data-h="amount" value="${esc(st.hotel.amount ?? '')}" ${st.hotel.none ? 'disabled' : ''}></label>
@@ -1262,8 +1495,14 @@ async function renderCalc() {
     return e === null ? { eur: null, state: 'no-rate' } : { eur: Math.round(e * 100) / 100, state: 'entered' };
   };
   const editor = mountSegments($('#segs'), {
-    segments: st.segments, date: () => st.depart, onChange: () => persist(),
+    segments: st.segments, date: () => st.depart, onChange: () => persist(), rules: () => st.rules,
     hotelActual: calcHotelActual, hotelMissingText: 'Enter the actual hotel cost above to see what is reimbursed for the hotel.',
+  });
+  main.querySelector('.rules-toggle').addEventListener('change', (e) => {
+    if (e.target.name !== 'rules') return;
+    st.rules = e.target.value;
+    $('#calcHotel').classList.toggle('hidden', st.rules === 'ucy');
+    editor.render(); persist();
   });
   const hotelBox = $('#calcHotel');
   hotelBox.addEventListener('input', (e) => {
@@ -1298,8 +1537,8 @@ async function renderCalc() {
     persist();
   });
   $('#saveAsTrip').addEventListener('click', async () => {
-    const t = newTrip({ depart: st.depart, return: st.return, perDiem: { segments: structuredClone(st.segments) } });
-    if (st.hotel.none) t.na.hotel = true;
+    const t = freshTrip({ depart: st.depart, return: st.return, rules: st.rules, perDiem: { segments: structuredClone(st.segments) } });
+    if (st.rules === 'ucy') { /* no hotel documents needed */ } else if (st.hotel.none) t.na.hotel = true;
     else if (st.hotel.amount !== '' && st.hotel.amount !== null) t.expenses.hotel = { amount: st.hotel.amount, currency: st.hotel.currency || 'EUR', eurRate: st.hotel.eurRate || null };
     const s0 = st.segments[0];
     if (s0?.location && !/^(All areas|Elsewhere)/.test(s0.location)) t.destCity = s0.location.replace(/\s*\(.*\)$/, '');
@@ -1320,13 +1559,27 @@ async function renderSettings() {
   <div class="page">
     <div class="page-head"><h1>Settings</h1></div>
 
+    <section class="block" aria-labelledby="h-profile">
+      <h2 id="h-profile">Your details for the UCY form</h2>
+      <p class="muted">New trips start with these. Each trip can still be changed under Trip details.</p>
+      <form id="profileForm" class="grid grid-2">
+        <label class="field span-2"><span>Τμήμα / Οντότητα <span class="muted">(entity)</span></span><select name="entity">
+          <option value="">Choose…</option>${ENTITIES.map((e) => `<option ${e === state.profile.entity ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select></label>
+        <label class="field"><span>Τμήμα <span class="muted">(department code)</span></span><input name="department" value="${esc(state.profile.department || '')}" placeholder="e.g. ΗΜΜΥ"></label>
+        <label class="field"><span>New trips are paid by</span><select name="rules">${Object.values(RULES).map((r) => `<option value="${r.key}" ${state.profile.rules === r.key ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select></label>
+        <div class="span-2 page-actions"><button class="btn btn-primary" type="submit">Save details</button>
+          <a class="btn btn-ghost" href="${esc(LINKS.single)}" target="_blank" rel="noopener">${icon('link')} The UCY form</a></div>
+      </form>
+    </section>
+
     <section class="block" aria-labelledby="h-sched">
       <h2 id="h-sched">Rate schedules</h2>
       <p class="muted">The app picks the schedule whose validity covers the trip's departure date. If none does, it uses the newest one and shows a warning.</p>
       <ul class="sched-list">${state.schedules.map((s) => `
         <li>
-          <div><b>${esc(s.title)}</b><br><span class="muted">Valid ${fmtDate(s.validFrom)} to ${fmtDate(s.validTo)}, ${s.countries.length} countries${s.bundled ? ', included with the app' : ', imported'}</span>
-          ${s.source ? `<br><span class="muted">${esc(s.source)}${s.url ? `, <a href="${esc(s.url)}" target="_blank" rel="noopener">original PDF</a>` : ''}</span>` : ''}</div>
+          <div><b>${esc(s.title)}</b><br><span class="muted">Valid ${fmtDate(s.validFrom)} to ${fmtDate(s.validTo)}, ${s.countries.length} countries${s.bundled ? ', included with the app' : ', imported'}${s.corrections?.length || s.fixes?.length ? `, ${(s.corrections || s.fixes).length} corrections to the open data` : ''}</span>
+          ${s.source ? `<br><span class="muted">${esc(s.source)}${s.url && /\.gov\.cy\/mof/.test(s.url) ? `, <a href="${esc(s.url)}" target="_blank" rel="noopener">circular</a>` : ''}${s.data?.dataset ? `, <a href="${esc(s.data.dataset)}" target="_blank" rel="noopener">open data</a>` : ''}</span>` : ''}
+          ${(s.corrections || s.fixes)?.length ? `<details class="fixes"><summary>Corrections</summary><ul>${(s.corrections || s.fixes).map((f) => `<li>${esc(f)}</li>`).join('')}</ul></details>` : ''}</div>
           <div class="row-actions">
             <button class="btn btn-small" data-csv="${esc(s.id)}">${icon('download')} CSV</button>
             ${s.bundled ? '' : `<button class="btn btn-small btn-danger-outline" data-delsched="${esc(s.id)}">${icon('trash')} Remove</button>`}
@@ -1334,7 +1587,7 @@ async function renderSettings() {
         </li>`).join('')}</ul>
       <details class="import-sched">
         <summary>Import a new schedule</summary>
-        <p class="muted">When a new circular is published, download its CSV from the government open-data portal (data.gov.cy, “Πίνακας Επιδόματος Συντήρησης Εξωτερικού”) and import it here as it is: the dates are read from the file. You can also edit a CSV downloaded above and import it with its validity dates.</p>
+        <p class="muted">When new rates are published (usually from 1 March), download the CSV from <a href="${esc(OFFICIAL_DATASET_URL)}" target="_blank" rel="noopener">data.gov.cy, “Πίνακας Επιδόματος Συντήρησης Εξωτερικού”</a> and import it here as it is. Either the yearly file or the all-years file works: the dates come from the file, and the app matches its spellings to the countries and cities you already use and corrects its known currency-code errors. You can also edit a CSV downloaded above and import it with its validity dates.</p>
         <form id="schedForm" class="grid grid-2">
           <label class="field span-2"><span>Name</span><input name="title" placeholder="e.g. MoF rates 2027–28"></label>
           <label class="field"><span>Valid from</span><input type="date" name="validFrom"></label>
@@ -1346,7 +1599,8 @@ async function renderSettings() {
     </section>
 
     <section class="block" aria-labelledby="h-split">
-      <h2 id="h-split">How the daily rate is split</h2>
+      <h2 id="h-split">How the daily rate is split for actual hotel costs</h2>
+      <p class="muted">Used only for trips paid at actual hotel cost. Under the UCY policy the shares are fixed: overnight 60%, lunch 20%, dinner 20%.</p>
       <form id="splitForm">
         <div class="grid grid-2">
           <fieldset class="split"><legend>Hotel booking with breakfast</legend>
@@ -1394,11 +1648,20 @@ async function renderSettings() {
     try {
       const text = await fd.get('csv').text();
       const known = [...new Set(state.schedules.flatMap((x) => x.countries.map((c) => c.country)))];
-      const s = await importScheduleCsv(text, { title: fd.get('title'), validFrom: fd.get('validFrom'), validTo: fd.get('validTo') }, known);
+      const res = await importScheduleCsv(text, { title: fd.get('title'), validFrom: fd.get('validFrom'), validTo: fd.get('validTo') }, known);
       state.schedules = await loadSchedules(true);
-      toast(`Imported ${s.title} with ${s.countries.length} countries`);
+      const list = res.schedules;
+      toast(list.length === 1 ? `Imported ${list[0].title} with ${list[0].countries.length} countries${res.fixes.length ? ` (${res.fixes.length} corrections)` : ''}`
+        : `Imported ${list.length} years of rates, ${list.at(-1).validFrom.slice(0, 4)} to ${list[0].validTo.slice(0, 4)}`, { timeout: 7000 });
       renderSettings();
     } catch (err) { toast(err.message, { error: true, timeout: 8000 }); }
+  });
+  $('#profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    state.profile = { entity: fd.get('entity') || '', department: (fd.get('department') || '').trim(), rules: fd.get('rules') || 'ucy' };
+    await db.setKV('profile', state.profile);
+    toast('Details saved. New trips will use them.');
   });
   $('#splitForm').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1425,7 +1688,7 @@ async function renderSettings() {
       onConfirm: async () => {
         await db.clearAll();
         localStorage.removeItem('perdiem-fx-cache-v1');
-        state.splits = DEFAULT_SPLITS; invalidateSchedules(); state.schedules = await loadSchedules(true);
+        state.splits = DEFAULT_SPLITS; state.profile = DEFAULT_PROFILE; invalidateSchedules(); state.schedules = await loadSchedules(true);
         toast('All data deleted');
         location.hash = '#/';
       },
