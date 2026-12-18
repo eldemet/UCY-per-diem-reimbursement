@@ -107,6 +107,22 @@ export class Writer {
     }
     this.y -= gap;
   }
+  /** A clickable line that opens `url`. */
+  link(label, url, { size = 10.5, bold = true, color = COL.ink } = {}) {
+    const { PDFString } = window.PDFLib;
+    const lh = size * 1.5;
+    this.ensure(lh);
+    this.y -= lh;
+    const y = this.y + size * 0.25;
+    this.text(label, M.left, y, { size, bold, color });
+    const w = this.tw(label, size, bold);
+    this.page.drawLine({ start: { x: M.left, y: y - 1.5 }, end: { x: M.left + w, y: y - 1.5 }, thickness: 0.7, color: this.color(color) });
+    const annot = this.pdf.context.obj({
+      Type: 'Annot', Subtype: 'Link', Rect: [M.left, y - 3, M.left + w, y + size], Border: [0, 0, 0],
+      A: { Type: 'Action', S: 'URI', URI: PDFString.of(url) },
+    });
+    this.page.node.addAnnot(this.pdf.context.register(annot));
+  }
   rule(thick = 0.6, color = COL.line, gapAfter = 0) {
     this.page.drawLine({ start: { x: M.left, y: this.y }, end: { x: A4[0] - M.right, y: this.y }, thickness: thick, color: this.color(color) });
     this.y -= gapAfter;

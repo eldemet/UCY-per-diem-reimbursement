@@ -491,3 +491,8 @@ table { border-collapse: collapse; width: 100%; }
   .answers .a { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; }
   .answers li { padding: .5rem 0; }
 }
+
+/* link to the form at the end of each form's panel */
+.ucyform-submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; margin-top: 1rem; padding: .85rem 1rem; border-radius: var(--r-sm); background: var(--paper); border-left: 4px solid var(--ink); }
+.ucyform-submit > div { display: flex; flex-direction: column; gap: .15rem; max-width: 60ch; }
+.ucyform-submit .muted { font-size: .875rem; }

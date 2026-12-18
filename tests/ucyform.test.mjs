@@ -2,17 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { newTrip, newSegment, computeTrip, mealDaysOf, eventWindow } from '../js/trip.js';
-import { formAnswers, attachmentPlan, FORMS, formsFor, formDate, euro } from '../js/ucyform.js';
+import { formAnswers, attachmentPlan, FORMS, formsFor, formDate, euro, prefillUrl, projectChoice, KIOS_PROJECTS } from '../js/ucyform.js';
 import { missingSlots } from '../js/categories.js';
 import { DEFAULT_SPLITS } from '../js/perdiem.js';
 
 const sched = JSON.parse(await readFile(new URL('../data/rates-2026-27.json', import.meta.url), 'utf8'));
 const brussels = (over = {}) => newTrip({
   title: 'Steering meeting', purpose: 'Steering committee', depart: '2026-03-10', return: '2026-03-13', destCity: 'Brussels',
-  entity: 'Κέντρο Aριστείας για Έρευνα και Καινοτομία - «ΚΟΙΟΣ»', department: 'ΚΟΙΟΣ', article: '0123',
+  entity: 'Κέντρο Aριστείας για Έρευνα και Καινοτομία - «ΚΟΙΟΣ»', department: 'ΚΟΙΟΣ', article: '0123', project: 'HERMES-CI',
   perDiem: { segments: [newSegment({ country: 'Belgium', location: 'Brussels', nights: 3 })] }, ...over,
 });
-const A = (trip, files = []) => Object.fromEntries(formAnswers(trip, files, [sched], DEFAULT_SPLITS).map((x) => [x.n, x]));
+const A = (trip, files = []) => Object.fromEntries(formAnswers(trip, files, [sched], DEFAULT_SPLITS).map((x) => [x.key, x]));
 
 test('form dates and amounts', () => {
   assert.equal(formDate('2026-03-05'), '5/3/2026');
@@ -102,4 +102,40 @@ test('meal days and the event window', () => {
   const ev = eventWindow(brussels({ eventFrom: '2026-03-11', eventTo: '2026-03-12' }));
   assert.deepEqual([ev.from, ev.until, ev.early, ev.late], ['2026-03-10', '2026-03-13', false, false]);
   assert.equal(eventWindow(brussels({ eventFrom: '2026-03-12', eventTo: '2026-03-12' })).early, true);
+});
+
+test('KIOS trips get the research-project question, and the numbers follow the form', () => {
+  const list = formAnswers(brussels(), [], [sched], DEFAULT_SPLITS);
+  assert.equal(list.length, 21);
+  assert.deepEqual(list.slice(0, 3).map((x) => [x.n, x.key]), [['1', '1'], ['2', 'project'], ['3', '2']]);
+  assert.equal(list[1].a, '915791-HERMES-CI');
+  const other = formAnswers(brussels({ entity: 'ΠΟΛΥΤΕΧΝΙΚΗ ΣΧΟΛΗ' }), [], [sched], DEFAULT_SPLITS);
+  assert.equal(other.length, 20);
+  assert.ok(!other.some((x) => x.key === 'project'));
+  assert.equal(formAnswers(brussels({ advance: true }), [], [sched], DEFAULT_SPLITS, FORMS.after).map((x) => x.key).join(), 'a1,aproject,a2,a3,a9');
+});
+
+test('the project is matched from the trip’s project name', () => {
+  assert.equal(KIOS_PROJECTS.length, 46);
+  assert.equal(projectChoice({ project: 'WaterSAFE' }), '914660-WaterSAFE');
+  assert.equal(projectChoice({ project: 'Water Futures' }), '911969-Water-Futures ERC');
+  assert.equal(projectChoice({ project: '914936' }), '914936-SPRING (MSDN)');
+  assert.equal(projectChoice({ project: 'HERMES-CI', formProject: '914660-WaterSAFE' }), '914660-WaterSAFE');
+  assert.equal(projectChoice({ project: 'xy' }), '');
+});
+
+test('pre-filled link carries the answers by question id', () => {
+  const t = brussels({ airport: 'car' });
+  const answers = formAnswers(t, [], [sched], DEFAULT_SPLITS);
+  const url = new URL(prefillUrl(FORMS.single, answers));
+  assert.equal(url.origin + url.pathname, 'https://forms.cloud.microsoft/pages/responsepage.aspx');
+  assert.equal(url.searchParams.get('id'), 'tObRjayNjkCNjWdT6YAFMHQ8ujmUuqFEj_3klzBn-7VUNkNCOTZBNjBSSklDUVpGUTBXMEtQSVQwTS4u');
+  assert.equal(url.searchParams.get('r8581365f646e498eb72069eed708be23'), '"Κέντρο Aριστείας για Έρευνα και Καινοτομία - «ΚΟΙΟΣ»"');
+  assert.equal(url.searchParams.get('r604fc20fa2dc4148b9e984cc8dc0a3ca'), '"915791-HERMES-CI"');
+  assert.equal(url.searchParams.get('rc560944991be4923b950c63baf9ba196'), '2026-03-10');
+  assert.equal(url.searchParams.get('raeb541b608e24f6a91f176c3c8117ec1'), '3');
+  assert.equal(url.searchParams.get('rfa67f4a8bc4f4aaaaf8dbac327ce6876'), '"Διαδρομή προς και από το αεροδρόμιο (Χ2) - χωρίς στάθμευση"');
+  assert.equal(url.searchParams.get('rd8a68165d0e948dc900716228520b71e'), 'Steering committee');
+  assert.equal(url.searchParams.get('r4bf58c73bda9472d8bcaa4e2cf360a05'), null);   // empty answers are left out
+  assert.equal(FORMS.before.link, FORMS.single.link);   // the advance link opens the same form
 });

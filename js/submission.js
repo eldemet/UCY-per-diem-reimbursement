@@ -3,7 +3,7 @@
 // question, as PDF and as text. Built in the browser with pdf-lib, like the claim package.
 import * as db from './db.js';
 import { loadLibs, addPdfPages, addImagePage, addNoticePage, Writer, COL, A4, M, isPdf, isImage } from './package.js';
-import { formsFor, attachmentPlan, formAnswers, answersText, leftOut, euro } from './ucyform.js';
+import { formsFor, attachmentPlan, formAnswers, answersText, leftOut, euro, prefillUrl } from './ucyform.js';
 import { computeTrip, tripLabel, fmtDate, slug, rulesOf, eventWindow } from './trip.js';
 import { missingSlots, INBOX } from './categories.js';
 import { money } from './perdiem.js';
@@ -106,7 +106,6 @@ function writeAnswers(w, { trip, form, answers, built, computed, files }) {
   w.para(form.title, { size: 17, bold: true, gap: 2 });
   w.para(`${tripLabel(trip)}${trip.depart ? `, ${fmtDate(trip.depart)} – ${fmtDate(trip.return)}` : ''}`, { size: 10.5, color: COL.muted, gap: 2 });
   w.para(`Φόρμα: ${form.link}`, { size: 8.5, color: COL.muted, gap: 6 });
-  if (form.assumed) w.para('Η φόρμα προκαταβολής δεν ήταν διαθέσιμη για έλεγχο: οι απαντήσεις ακολουθούν την Ενιαία Υποβολή. Ελέγξτε αν ζητά κάτι επιπλέον.', { size: 9, color: COL.bad, gap: 6 });
 
   w.heading('Απαντήσεις');
   w.table([{ title: 'Αρ.', w: 0.06 }, { title: 'Ερώτηση', w: 0.42 }, { title: 'Απάντηση', w: 0.52 }],
@@ -147,6 +146,12 @@ function writeAnswers(w, { trip, form, answers, built, computed, files }) {
   if (ev && (ev.early || ev.late)) w.para(`Σημείωση: το ταξίδι ξεκινά ή τελειώνει εκτός της περιόδου από την προηγούμενη μέχρι την επόμενη ημέρα της εκδήλωσης (${fmtDate(ev.from)} – ${fmtDate(ev.until)}).`, { size: 9, color: COL.bad });
   w.y -= 6;
   w.para(`Ο τελικός υπολογισμός γίνεται από την Υπηρεσία βάσει της Ε.Δ.ΥΠ.ΑΡ. 228/2026. Ετοιμάστηκε ${new Date().toLocaleString('el-GR')} με το Per diem & claims.`, { size: 8, color: COL.muted });
+
+  // the way to the form, last
+  w.heading('Υποβολή');
+  w.para('Ανοίξτε τη φόρμα με τον λογαριασμό του Πανεπιστημίου, επικολλήστε τις απαντήσεις και ανεβάστε τα αρχεία «Επισυναπτόμενο».', { size: 9.5, gap: 2 });
+  w.link(`Μετάβαση στη φόρμα: ${form.title}`, prefillUrl(form, answers));
+  w.para(form.link, { size: 7.5, color: COL.muted, gap: 0 });
 }
 
 const GREEK_ITEM = {
@@ -220,6 +225,8 @@ export async function submissionZip(trip, built) {
     const dir = x.folder ? zip.folder(x.folder) : zip;
     dir.file(safe('00 Στοιχεία φόρμας') + '.pdf', x.answersPdf);
     dir.file(safe('00 Στοιχεία φόρμας') + '.txt', '﻿' + x.answersTxt);
+    // double-click to open the form (Windows and macOS open .url shortcuts in the browser)
+    dir.file(safe('Μετάβαση στη φόρμα') + '.url', `[InternetShortcut]\r\nURL=${prefillUrl(x.form, x.answers)}\r\n`);
     for (const a of x.built) for (const p of a.parts) dir.file(p.name, p.blob);
   }
   return zip.generateAsync({ type: 'blob', compression: 'STORE' });

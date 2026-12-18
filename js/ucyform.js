@@ -5,12 +5,44 @@ import { CATEGORIES, CAT, typeLabel } from './categories.js';
 import { computeTrip, mealDaysOf, mealsProvidedOf, tripNights, rulesOf } from './trip.js';
 import { OFFICIAL_DATASET_URL } from './official.js';
 
+const RESPONSE_PAGE = 'https://forms.cloud.microsoft/pages/responsepage.aspx?id=';
+const FORM_IDS = {
+  // "Ενιαία Υποβολή Στοιχείων Ταξιδιού" (v6.7): used after the trip, and before departure for an advance
+  single: 'tObRjayNjkCNjWdT6YAFMHQ8ujmUuqFEj_3klzBn-7VUNkNCOTZBNjBSSklDUVpGUTBXMEtQSVQwTS4u',
+  // "Υποβολή Εξόδων Ταξιδιού – Μετά την Επιστροφή"
+  after: 'tObRjayNjkCNjWdT6YAFMHQ8ujmUuqFEj_3klzBn-7VUMDVSMlNLMkQzNkFCRlRZS0IyVzFIMlcxSi4u',
+};
 export const LINKS = {
-  single: 'https://forms.cloud.microsoft/pages/responsepage.aspx?id=tObRjayNjkCNjWdT6YAFMHQ8ujmUuqFEj_3klzBn-7VUNkNCOTZBNjBSSklDUVpGUTBXMEtQSVQwTS4u&route=shorturl',
-  before: 'https://forms.cloud.microsoft/e/iWgqw53wSD',
-  after: 'https://forms.cloud.microsoft/e/71rjULWBAZ',
+  single: `${RESPONSE_PAGE}${FORM_IDS.single}&route=shorturl`,
+  before: `${RESPONSE_PAGE}${FORM_IDS.single}&route=shorturl`,   // forms.cloud.microsoft/e/iWgqw53wSD opens the same form
+  after: `${RESPONSE_PAGE}${FORM_IDS.after}&route=shorturl`,      // forms.cloud.microsoft/e/71rjULWBAZ
   rates: OFFICIAL_DATASET_URL,
 };
+
+const KIOS = 'Κέντρο Aριστείας για Έρευνα και Καινοτομία - «ΚΟΙΟΣ»';
+/** "Αριθμός / Ακρωνύμιο Ερευνητικού Έργου": asked only for KIOS, as listed in the forms (Dec 2026). */
+export const KIOS_PROJECTS = [
+  '915791-HERMES-CI', '915247-CREAF-ICS', '915279-POWERMAX', '914519-CLIMES (MSDN)', '914936-SPRING (MSDN)', '914749-CY-ESM',
+  '915061-CITADEL RANGE', '915278-Pharos - CY', '915055-SOCIAREM', '914150-EUSOME', '915003-PLEIADES', '914945-FOCAL',
+  '914554-TIRAMISU', '914365-ePowerMove', '913076-URANUS ERC', '914685-FEDORA', '914290-VICTORIOUS', '914760-6G-VERSUS',
+  '120020-Θεσμική Χρηματοδότηση', '914234-OMRES', '914638-AI-NYELV', '914274-HYNET', '914138-GUARDAI', '914295-CABLEGNOSIS',
+  '914141-SPARROW', '911969-Water-Futures ERC', '913916-EvoRoads', '913884-AutoTRUST', '914362-COLLARIS2', '913740-TwinEU',
+  '913176-ReCHARGED', '914660-WaterSAFE', '913306-ACTING', '913088-IntoDBP KoM (NIREAS)', '913735-EU-WISH', '914421-ProtectDome',
+  '913128-HVDC-WISE', '914422-REACTION', '913082-CY NET TWIN', '914778-BIOCARE', '915451-NAPCORE-X', '915960-ORS Paphos',
+  '915892-ΣY ΠΚ-ERNST & YOUNG', '914112-AFIIS', '913608-Limassol District Smart Living Lab', '140011-KIOS INNOVATION HUB',
+];
+export const asksProject = (trip) => trip?.entity === KIOS;
+
+/** The form's project choice for a trip: the one chosen, or the one its project name points to. */
+export function projectChoice(trip) {
+  if (trip.formProject && KIOS_PROJECTS.includes(trip.formProject)) return trip.formProject;
+  const name = String(trip.project || '').trim().toLowerCase();
+  if (name.length < 3) return '';
+  const norm = (s) => s.toLowerCase().replace(/^\d+-/, '').replace(/\s*\(.*\)$/, '').replace(/[^\p{L}\p{N}]+/gu, '');
+  const n = name.replace(/[^\p{L}\p{N}]+/gu, '');
+  return KIOS_PROJECTS.find((p) => p.toLowerCase().startsWith(name) || norm(p) === n
+    || (n.length >= 4 && norm(p).length >= 4 && (n.includes(norm(p)) || norm(p).startsWith(n)))) || '';
+}
 
 /** Τμήμα / Οντότητα, as listed in the form. */
 export const ENTITIES = [
@@ -39,17 +71,32 @@ const Q14 = {
   other: 'Δεν εφαρμόζεται',
 };
 
+// Microsoft Forms question ids, for pre-filled links (read from the live forms, v6.7, Dec 2026).
+const SINGLE_IDS = {
+  1: ['r8581365f646e498eb72069eed708be23', 'choice'], project: ['r604fc20fa2dc4148b9e984cc8dc0a3ca', 'choice'],
+  2: ['r38eb37d947bc41b793915e80b5ad9b9b', 'text'], 3: ['r4bf58c73bda9472d8bcaa4e2cf360a05', 'text'], 4: ['r2d13d92502c74b7c8368c9eeb0855adf', 'text'],
+  5: ['rc560944991be4923b950c63baf9ba196', 'date'], 6: ['rd02f0284211e4214bb0f03efdd865757', 'date'], 7: ['r73967e01e27543e292164e46accaa954', 'text'],
+  8: ['rcabd9ec9f43946d1bb657153d4ee2d61', 'text'], 9: ['r51a86c6a1dcf4d47bc16cef9afb34ec3', 'text'], 10: ['rd8a68165d0e948dc900716228520b71e', 'text'],
+  11: ['raeb541b608e24f6a91f176c3c8117ec1', 'number'], 12: ['rf065c99907bb4fd49b538ee0f9e86778', 'number'], 13: ['r36b09eac59214826a1e28ddc97434a1e', 'number'],
+  14: ['rfa67f4a8bc4f4aaaaf8dbac327ce6876', 'choice'], 15: ['rb571ecc0e00045cdaf35a45702aeaba4', 'choice'], 16: ['r717f75d434a44a73b71976db2aa68b61', 'choice'],
+  17: ['re606821da2104e818e2f5da26f6f880b', 'text'], 18: ['rde709f0090c640e0b8a0f39b7c30f9f4', 'text'], 19: ['rd37ccb79aa674d57aa2e50ea739da2b3', 'text'],
+  20: ['r9adf30b85570483ebd0c612c6ec7c4d2', 'text'],
+};
+const AFTER_IDS = {
+  a1: ['r5ca3ae45f2614d6b8347fb789f9b8e49', 'choice'], aproject: ['r612ff6615e7d4211bca577a17c1711e7', 'choice'],
+  a2: ['r68889948cf9545e18fbd64f5f14f82e2', 'date'], a3: ['rdd4bee1ba8094eef8ba72983e6d5563a', 'number'], a9: ['r2170d051b7c94297a905b542ce62be78', 'text'],
+};
+
 /**
- * The forms. `slotKey` is the property of a checklist slot that gives its attachment number.
- * `assumed`: the before-departure form was not available to check; it is taken to ask what the
- * single form asks, with the attachments that exist before travelling.
+ * The forms. `slotKey` is the property of a checklist slot that gives its attachment number;
+ * `ids` maps answers to the form's question ids, for pre-filled links.
  */
 export const FORMS = {
   single: {
-    key: 'single', slotKey: 'att', link: LINKS.single, maxMB: 10,
+    key: 'single', slotKey: 'att', link: LINKS.single, formId: FORM_IDS.single, ids: SINGLE_IDS, maxMB: 10,
     title: 'Ενιαία Υποβολή Στοιχείων Ταξιδιού', en: 'Single submission after the trip',
     when: 'One payment after the trip (form 1). Submit within 7 working days of returning.',
-    questions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    questions: [1, 'project', 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
     attachments: {
       1: { title: 'Αντίγραφο τιμολογίου αεροπορικού εισιτηρίου', file: 'Τιμολόγιο αεροπορικού εισιτηρίου', en: 'Air ticket invoice', max: 4 },
       2: { title: 'Αντίγραφο αεροπορικού εισιτηρίου (eticket)', file: 'Αεροπορικό εισιτήριο eticket', en: 'E-ticket', max: 4 },
@@ -62,10 +109,11 @@ export const FORMS = {
     },
   },
   before: {
-    key: 'before', slotKey: 'before', link: LINKS.before, maxMB: 10, assumed: true,
-    title: 'Υποβολή Στοιχείων Ταξιδιού Πριν την Αναχώρηση (Προκαταβολή)', en: 'Before departure, with an advance',
-    when: 'Advance payment (form 2), preferably 20 working days before departure.',
-    questions: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    // the advance-payment link opens the single form itself; before departure only some attachments exist
+    key: 'before', slotKey: 'before', link: LINKS.before, formId: FORM_IDS.single, ids: SINGLE_IDS, maxMB: 10,
+    title: 'Ενιαία Υποβολή Στοιχείων Ταξιδιού', en: 'Before departure, with an advance',
+    when: 'Advance payment (form 2), preferably 20 working days before departure. The same form as after a trip, with the attachments you have so far.',
+    questions: [1, 'project', 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
     attachments: {
       1: { title: 'Αντίγραφο τιμολογίου αεροπορικού εισιτηρίου', file: 'Τιμολόγιο αεροπορικού εισιτηρίου', en: 'Air ticket invoice', max: 4 },
       2: { title: 'Αντίγραφο αεροπορικού εισιτηρίου (eticket)', file: 'Αεροπορικό εισιτήριο eticket', en: 'E-ticket', max: 4 },
@@ -74,10 +122,10 @@ export const FORMS = {
     },
   },
   after: {
-    key: 'after', slotKey: 'after', link: LINKS.after, maxMB: 10,
+    key: 'after', slotKey: 'after', link: LINKS.after, formId: FORM_IDS.after, ids: AFTER_IDS, maxMB: 10,
     title: 'Υποβολή Εξόδων Ταξιδιού – Μετά την Επιστροφή', en: 'After return, settling the advance',
     when: 'Settlement of the advance (form 3), within 7 working days of returning.',
-    questions: ['a1', 'a2', 'a3', 'a9'],
+    questions: ['a1', 'aproject', 'a2', 'a3', 'a9'],
     attachments: {
       4: { title: 'Αποδείξεις ταξί από/προς αεροδρόμιο', file: 'Ταξί και στάθμευση Κύπρος', en: 'Taxi and parking in Cyprus', max: 10 },
       5: { title: 'Αποδείξεις μεταφορικών στο εξωτερικό', file: 'Μεταφορικά στο εξωτερικό', en: 'Transport abroad', max: 10 },
@@ -185,16 +233,36 @@ export function formAnswers(trip, files, schedules, splits, form = FORMS.single)
     18: { q: 'Άλλα έξοδα', en: 'Other expenses', a: otherExpensesText(trip, files), required: false },
     19: { q: 'Αιτούμενα έξοδα προς αποζημίωση', en: 'Amounts requested', a: requestedLines(trip, r).join('\n'), required: false },
     20: { q: 'Σχόλια / οδηγίες', en: 'Comments for the office', a: trip.formComments || '', required: false },
-    a1: { n: '1', q: 'Τμήμα / Οντότητα', en: 'Entity', a: trip.entity, required: true, fix: 'details' },
-    a2: { n: '2', q: 'Ημερομηνία έναρξης ταξιδιού', en: 'Start date', a: formDate(trip.depart), required: true, fix: 'details' },
-    a3: { n: '3', q: 'Δήλωση για προσφερόμενα γεύματα / δείπνα', en: 'Meals provided', a: String(mealsProvidedOf(trip)), required: true },
-    a9: { n: '9', q: 'Σχόλια μετά το ταξίδι / οδηγίες', en: 'Comments after the trip', a: trip.formComments || '', required: false },
+    project: { q: 'Αριθμός / Ακρωνύμιο Ερευνητικού Έργου', en: 'Research project (asked for KIOS)', a: projectChoice(trip), required: true, fix: 'details' },
+    a1: { q: 'Τμήμα / Οντότητα', en: 'Entity', a: trip.entity, required: true, fix: 'details' },
+    aproject: { q: 'Αριθμός / Ακρωνύμιο Ερευνητικού Έργου', en: 'Research project (asked for KIOS)', a: projectChoice(trip), required: true, fix: 'details' },
+    a2: { q: 'Ημερομηνία έναρξης ταξιδιού', en: 'Start date', a: formDate(trip.depart), required: true, fix: 'details', iso: trip.depart },
+    a3: { q: 'Δήλωση για προσφερόμενα γεύματα / δείπνα', en: 'Meals provided', a: String(mealsProvidedOf(trip)), required: true },
+    a9: { q: 'Σχόλια μετά το ταξίδι / οδηγίες', en: 'Comments after the trip', a: trip.formComments || '', required: false },
   };
-  return form.questions.map((k) => {
+  Q[5].iso = trip.depart; Q[6].iso = trip.return;
+  // The forms number the questions they show: the project question appears only for KIOS.
+  const shown = form.questions.filter((k) => !/project$/.test(String(k)) || asksProject(trip));
+  return shown.map((k, i) => {
     const x = Q[k];
     const a = x.a === undefined || x.a === null ? '' : String(x.a);
-    return { n: x.n || String(k), q: x.q, en: x.en, a, required: x.required, missing: x.required && !a.trim(), fix: x.fix };
+    return { key: String(k), n: String(i + 1), q: x.q, en: x.en, a, iso: x.iso, required: x.required, missing: x.required && !a.trim(), fix: x.fix };
   });
+}
+
+/**
+ * Link to the form carrying the answers (Microsoft Forms pre-filled link: &r<question id>=value).
+ * Microsoft Forms applies them only when the form's owner has switched on "pre-filled answers";
+ * otherwise the form opens empty, as with the plain link. Files cannot be pre-filled.
+ */
+export function prefillUrl(form, answers) {
+  if (!form.ids) return form.link;
+  const params = answers.filter((x) => x.a && form.ids[x.key]).map((x) => {
+    const [id, kind] = form.ids[x.key];
+    const v = kind === 'choice' ? JSON.stringify(x.a) : kind === 'date' ? (x.iso || '') : x.a;
+    return v ? `&${id}=${encodeURIComponent(v)}` : '';
+  }).join('');
+  return `${RESPONSE_PAGE}${form.formId}${params}`;
 }
 
 // ---------------------------------------------------------------- attachments
@@ -237,5 +305,6 @@ export function answersText(trip, form, answers, plan) {
   const lines = [`${form.title}`, form.link, '', ...answers.flatMap((x) => [`${x.n}. ${x.q}`, x.a ? x.a.split('\n').map((l) => `   ${l}`).join('\n') : '   —', ''])];
   lines.push('Επισυναπτόμενα', '');
   for (const a of plan) lines.push(`Επισυναπτόμενο ${a.n} – ${a.title}: ${a.docs.length ? `${a.docs.length} έγγραφ${a.docs.length === 1 ? 'ο' : 'α'}` : '—'}`);
+  lines.push('', 'Υποβολή στη φόρμα / Submit on the form:', form.link);
   return lines.join('\r\n') + '\r\n';
 }

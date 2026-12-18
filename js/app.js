@@ -6,7 +6,7 @@ import { CATEGORIES, CAT, missingSlots, slotCount, INBOX, typeOptions, typeLabel
 import { analyze, thumbnailOnly } from './suggest.js';
 import { classify, suggestTripFromDocs } from './classify.js';
 import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug, hotelActual, hotelBasisText, expenseEur, rulesOf, eventWindow, mealDaysOf } from './trip.js';
-import { ENTITIES, AIRPORT_OPTIONS, formsFor, formAnswers, attachmentPlan, LINKS } from './ucyform.js';
+import { ENTITIES, AIRPORT_OPTIONS, formsFor, formAnswers, attachmentPlan, LINKS, KIOS_PROJECTS, asksProject, projectChoice, prefillUrl } from './ucyform.js';
 import { buildSubmission, submissionZip, submissionZipName, fmtMB } from './submission.js';
 import { OFFICIAL_DATASET_URL } from './official.js';
 import { summaryHtml, setSummaryLogos } from './summary.js';
@@ -15,7 +15,7 @@ import { buildPackage, printPdf } from './package.js';
 import { initInstall, onInstallChange, isStandalone, device, installOffered, promptInstall, appUrl, qrSvg } from './install.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.7.1';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -628,6 +628,8 @@ async function renderTrip(id) {
         <div class="grid grid-2">
           <label class="field span-2"><span>Τμήμα / Οντότητα <span class="muted">(entity)</span></span><select data-f="entity">
             <option value="">Choose…</option>${ENTITIES.map((e) => `<option ${e === trip.entity ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select></label>
+          <label class="field span-2 ${asksProject(trip) ? '' : 'hidden'}" data-wrap="formProject"><span>Αριθμός / Ακρωνύμιο Ερευνητικού Έργου <span class="muted">(research project, asked for KIOS)</span></span><select data-f="formProject">
+            <option value="">Choose…</option>${KIOS_PROJECTS.map((p) => `<option ${p === projectChoice(trip) ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
           <label class="field"><span>Τμήμα <span class="muted">(department code)</span></span><input data-f="department" value="${esc(trip.department || '')}" placeholder="e.g. ΗΜΜΥ"></label>
           <label class="field"><span>Άρθρο <span class="muted">(budget article)</span></span><input data-f="article" value="${esc(trip.article || '')}"></label>
           <label class="field span-2"><span>Getting to the airport in Cyprus</span><select data-f="airport">${AIRPORT_OPTIONS.map((o) => `<option value="${o.key}" ${(trip.airport || '') === o.key ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
@@ -759,11 +761,10 @@ async function renderTrip(id) {
         <div class="ucyform-head">
           <div><h3 lang="el">${esc(form.title)}</h3><p class="muted">${esc(form.en)}. ${esc(form.when)}</p></div>
           <div class="page-actions">
-            <a class="btn btn-small" href="${esc(form.link)}" target="_blank" rel="noopener">${icon('link')} Open the form</a>
+            <a class="btn btn-small" href="${esc(prefillUrl(form, answers))}" target="_blank" rel="noopener">${icon('link')} Open the form</a>
             <button class="btn btn-small" data-sheet="${form.key}">${icon('download')} Answers sheet</button>
           </div>
         </div>
-        ${form.assumed ? `<div class="callout">${icon('warn')}<p>The before-departure form was not available to check. These answers follow the single form; check it for anything extra.</p></div>` : ''}
         ${missingA ? `<div class="callout callout-warn">${icon('warn')}<p>${missingA} answer${missingA === 1 ? ' is' : 's are'} missing. Fill ${missingA === 1 ? 'it' : 'them'} in under Trip details, “For the UCY form”.</p></div>` : ''}
         <ol class="answers">${answers.map((x, i) => `
           <li class="${x.missing ? 'is-missing' : ''}">
@@ -780,6 +781,11 @@ async function renderTrip(id) {
               <span class="muted">${a.docs.length ? `${a.docs.length} document${a.docs.length === 1 ? '' : 's'}: ${esc([...new Set(a.docs.map((d) => d.label))].join('; '))}` : a.required ? 'Required: nothing filed yet' : 'Nothing for this attachment'}</span></div>
             ${a.docs.length ? `<button class="btn btn-small" data-att="${form.key}:${a.n}">${icon('download')} PDF</button>` : '<span></span>'}
           </li>`).join('')}</ul>
+        <div class="ucyform-submit">
+          <div><b>Submit the collected information</b>
+            <span class="muted">Opens “<span lang="el">${esc(form.title)}</span>” in a new tab (UCY sign-in). Upload the attachment PDFs and paste any answer still empty. The link carries your answers; the form fills them in once the University turns on pre-filled links for it.</span></div>
+          <a class="btn btn-primary" href="${esc(prefillUrl(form, answers))}" target="_blank" rel="noopener">${icon('form')} Go to the form</a>
+        </div>
       </div>`;
     }).join('') + (toSort ? `<div class="callout callout-warn">${icon('warn')}<p>${toSort} document${toSort === 1 ? ' is' : 's are'} not sorted and will not be attached. <a href="#h-intake" data-scroll>Sort them</a> first.</p></div>` : '')
       + (rulesOf(trip) === 'ucy' && files.some((f) => f.category === 'hotel') ? `<p class="muted">Hotel documents are not attached: under the UCY policy the overnight allowance is paid without receipts. For an approved exception, choose “Actual hotel cost” under Per diem.</p>` : '');
@@ -856,6 +862,8 @@ async function renderTrip(id) {
     if (f === 'mealDays') v = v === '' ? null : Math.max(0, parseInt(v, 10) || 0);
     trip[f] = v;
     if (f === 'otherFunding') main.querySelector('[data-wrap="otherFunding"]').classList.toggle('hidden', !v);
+    if (f === 'entity') main.querySelector('[data-wrap="formProject"]').classList.toggle('hidden', !asksProject(trip));
+    if (f === 'project' && !trip.formProject) { const sel = $('[data-f="formProject"]'); if (sel) sel.value = projectChoice(trip); }
     if (f === 'eventFrom') $('[data-f="eventTo"]').min = v || '';
     if (f === 'airport') {
       // parking receipts only matter with a car parked at the airport

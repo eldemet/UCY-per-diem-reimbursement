@@ -12,7 +12,7 @@ A small offline web app (PWA) for University of Cyprus travel claims:
   - the answer to every question, in the form's own wording, each with a copy button;
   - one PDF per attachment (Επισυναπτόμενο 1–8), split into parts when needed to stay under the form's 10 MB per file.
 
-  “Download everything for the office” saves all of it as one ZIP for the administrator. With an advance payment it prepares both forms, before departure and after return.
+  “Download everything for the office” saves all of it as one ZIP for the administrator. With an advance payment it prepares both forms, before departure and after return. Each form ends with a **Go to the form** link.
 - **Upload first, sort after.** Start a trip by choosing all its documents at once (PDFs or photos). The app reads the text of each PDF and suggests what it is (boarding pass, air-ticket invoice or e-ticket, registration, certificate of attendance, taxi in Cyprus or abroad, bank receipt, programme…), together with its date, a description and, for bank receipts, the amount paid. You check each suggestion, correct it if needed and file it, or file all at once. Boarding passes also suggest the trip dates and route, and the amount paid for each item is the total of its bank receipts (the only documents that carry an amount). Photos and scans have no readable text, so for those you choose the type yourself. Nothing leaves the device: the reading is done in the browser with pdf.js.
 - **Reimbursement requests.** Each trip has its dates and a checklist of the documents (PDF or photo). The items follow the form's attachments:
 
@@ -94,22 +94,26 @@ To try it locally: `python3 -m http.server 8000` in this folder, then open http:
 
 ## Submitting to the University
 
-Policy 228/2026 replaces the paper forms with three electronic ones:
+Policy 228/2026 replaces the paper forms with electronic ones (Microsoft Forms, UCY sign-in):
 
-- **Form 1**, the single submission after the trip (“Ενιαία Υποβολή Στοιχείων Ταξιδιού”), within 7 working days of returning.
-- **Form 2**, before departure, when an advance is requested (“Πριν την Αναχώρηση (Προκαταβολή)”).
-- **Form 3**, after return, to settle the advance (“Μετά την Επιστροφή”).
+- **“Ενιαία Υποβολή Στοιχείων Ταξιδιού”**: the single submission after the trip, within 7 working days of returning. The advance-payment link (forms.cloud.microsoft/e/iWgqw53wSD) opens this same form, used before departure.
+- **“Υποβολή Εξόδων Ταξιδιού – Μετά την Επιστροφή”**: after return, to settle an advance.
 
-Tick “Advance payment” under Trip details to prepare forms 2 and 3 instead of form 1.
+Tick “Advance payment” under Trip details to prepare the advance (before departure) and the settlement (after return) instead of the single submission. For KIOS, both forms also ask for the research project (“Αριθμός / Ακρωνύμιο Ερευνητικού Έργου”). The app offers the KIOS project list from the form and picks the one matching the trip's project name.
 
 The pack for the office contains:
 
 - `00 Στοιχεία φόρμας.pdf` and `.txt`: every answer, in the form's wording, with the attachments list, anything missing and an indicative calculation.
 - `Επισυναπτόμενο N - ….pdf`: the documents for that attachment, in checklist order. Original PDFs are copied unchanged and photos get a captioned page. A file over 9.5 MB is split into parts. A single scan that is too big is reduced in size.
+- `Μετάβαση στη φόρμα.url`: opens the form. The answers sheet also ends with a link to it.
 
-Your entity (Τμήμα / Οντότητα) and department code are saved in Settings and filled in for new trips.
+### Filling in the form automatically
 
-Form 2 was not available to check: its answers follow form 1, with the attachments that exist before travelling (1, 2, 6 and 8). Check that form for anything extra.
+The “Go to the form” links are Microsoft Forms pre-filled links: they carry every answer except the file uploads, by question id (`&r<question id>=value`). The ids were read from the live forms (v6.7, December 2026) and are kept in `js/ucyform.js`.
+
+Microsoft Forms applies these values only after the form's owner, UCY's Τομέας Διαχείρισης Επιχειρησιακών Πόρων, switches on **⋯ → Get pre-filled URL → Enable pre-filled answers**. Until then the form opens empty: this was tested in December 2026. Once it is on, the same links fill the form with no change to the app, and the person can still edit every answer before submitting. Files can never be pre-filled, so the attachment PDFs are always uploaded by hand. If the University edits a form, its question ids may change; they are listed in `js/ucyform.js`.
+
+Your entity (Τμήμα / Οντότητα) and department code are saved in Settings and filled in for new trips. Before departure, the pack holds the attachments that exist by then (1, 2, 6 and 8).
 
 ## Updating the rates
 
