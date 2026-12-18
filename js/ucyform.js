@@ -32,9 +32,16 @@ export const KIOS_PROJECTS = [
   '915892-ΣY ΠΚ-ERNST & YOUNG', '914112-AFIIS', '913608-Limassol District Smart Living Lab', '140011-KIOS INNOVATION HUB',
 ];
 export const asksProject = (trip) => trip?.entity === KIOS;
+/** Άρθρο for trips on KIOS's own funds. */
+export const KIOS_ARTICLE = 'KIOS funding';
+export const articleOf = (trip) => String(trip?.article || '').trim() || (asksProject(trip) ? KIOS_ARTICLE : '');
+/** "Other project": a name typed by hand, for a project missing from the form's list. */
+export const OTHER_PROJECT = 'other';
+export const isOtherProject = (trip) => trip?.formProject === OTHER_PROJECT;
 
-/** The form's project choice for a trip: the one chosen, or the one its project name points to. */
+/** The project for the form: the one chosen, a name typed under "Other project", or the one the trip's project name points to. */
 export function projectChoice(trip) {
+  if (isOtherProject(trip)) return String(trip.formProjectOther || '').trim();
   if (trip.formProject && KIOS_PROJECTS.includes(trip.formProject)) return trip.formProject;
   const name = String(trip.project || '').trim().toLowerCase();
   if (name.length < 3) return '';
@@ -213,7 +220,7 @@ export function formAnswers(trip, files, schedules, splits, form = FORMS.single)
   const yesNo = (b) => (b ? 'Ναι' : 'Όχι');
   const Q = {
     1: { q: 'Τμήμα / Οντότητα', en: 'Entity', a: trip.entity, required: true, fix: 'details' },
-    2: { q: 'Άρθρο', en: 'Budget article', a: trip.article, required: true, fix: 'details' },
+    2: { q: 'Άρθρο', en: 'Budget article', a: articleOf(trip), required: true, fix: 'details' },
     3: { q: 'Πρόσωπο που ταξιδεύει', en: 'Traveller, only if not you', a: trip.traveller || '', required: false },
     4: { q: 'Τμήμα', en: 'Department code', a: trip.department, required: true, fix: 'details' },
     5: { q: 'Ημερομηνία έναρξης ταξιδιού', en: 'Start date', a: formDate(trip.depart), required: true, fix: 'details' },
@@ -232,13 +239,13 @@ export function formAnswers(trip, files, schedules, splits, form = FORMS.single)
     17: { q: 'Κάλυψη από άλλο φορέα', en: 'Other funding details', a: trip.otherFunding ? trip.otherFundingDetails : 'Δεν εφαρμόζεται', required: true, fix: 'details' },
     18: { q: 'Άλλα έξοδα', en: 'Other expenses', a: otherExpensesText(trip, files), required: false },
     19: { q: 'Αιτούμενα έξοδα προς αποζημίωση', en: 'Amounts requested', a: requestedLines(trip, r).join('\n'), required: false },
-    20: { q: 'Σχόλια / οδηγίες', en: 'Comments for the office', a: trip.formComments || '', required: false },
-    project: { q: 'Αριθμός / Ακρωνύμιο Ερευνητικού Έργου', en: 'Research project (asked for KIOS)', a: projectChoice(trip), required: true, fix: 'details' },
+    20: { q: 'Σχόλια / οδηγίες', en: 'Comments for the office', a: commentsWithProject(trip), required: false },
+    project: { q: 'Αριθμός / Ακρωνύμιο Ερευνητικού Έργου', en: 'Research project (asked for KIOS)', a: projectChoice(trip), required: true, fix: 'details', note: projectNote(trip) },
     a1: { q: 'Τμήμα / Οντότητα', en: 'Entity', a: trip.entity, required: true, fix: 'details' },
-    aproject: { q: 'Αριθμός / Ακρωνύμιο Ερευνητικού Έργου', en: 'Research project (asked for KIOS)', a: projectChoice(trip), required: true, fix: 'details' },
+    aproject: { q: 'Αριθμός / Ακρωνύμιο Ερευνητικού Έργου', en: 'Research project (asked for KIOS)', a: projectChoice(trip), required: true, fix: 'details', note: projectNote(trip) },
     a2: { q: 'Ημερομηνία έναρξης ταξιδιού', en: 'Start date', a: formDate(trip.depart), required: true, fix: 'details', iso: trip.depart },
     a3: { q: 'Δήλωση για προσφερόμενα γεύματα / δείπνα', en: 'Meals provided', a: String(mealsProvidedOf(trip)), required: true },
-    a9: { q: 'Σχόλια μετά το ταξίδι / οδηγίες', en: 'Comments after the trip', a: trip.formComments || '', required: false },
+    a9: { q: 'Σχόλια μετά το ταξίδι / οδηγίες', en: 'Comments after the trip', a: commentsWithProject(trip), required: false },
   };
   Q[5].iso = trip.depart; Q[6].iso = trip.return;
   // The forms number the questions they show: the project question appears only for KIOS.
@@ -246,8 +253,19 @@ export function formAnswers(trip, files, schedules, splits, form = FORMS.single)
   return shown.map((k, i) => {
     const x = Q[k];
     const a = x.a === undefined || x.a === null ? '' : String(x.a);
-    return { key: String(k), n: String(i + 1), q: x.q, en: x.en, a, iso: x.iso, required: x.required, missing: x.required && !a.trim(), fix: x.fix };
+    return { key: String(k), n: String(i + 1), q: x.q, en: x.en, a, iso: x.iso, required: x.required, missing: x.required && !a.trim(), fix: x.fix, note: x.note || '' };
   });
+}
+
+/** A typed project name is not one of the form's options: say so, and pass the name on in the comments. */
+function projectNote(trip) {
+  return asksProject(trip) && isOtherProject(trip) && projectChoice(trip)
+    ? 'Not in the form’s list, which has no “Other”: choose the nearest option there. The name is added to the comments for the office.' : '';
+}
+function commentsWithProject(trip) {
+  const c = String(trip.formComments || '').trim();
+  const name = asksProject(trip) && isOtherProject(trip) ? projectChoice(trip) : '';
+  return [name ? `Ερευνητικό έργο: ${name} (δεν περιλαμβάνεται στη λίστα της φόρμας)` : '', c].filter(Boolean).join('\n');
 }
 
 /**
@@ -257,7 +275,9 @@ export function formAnswers(trip, files, schedules, splits, form = FORMS.single)
  */
 export function prefillUrl(form, answers) {
   if (!form.ids) return form.link;
-  const params = answers.filter((x) => x.a && form.ids[x.key]).map((x) => {
+  const params = answers.filter((x) => x.a && form.ids[x.key])
+    .filter((x) => !/project$/.test(x.key) || KIOS_PROJECTS.includes(x.a))   // a typed project matches no option
+    .map((x) => {
     const [id, kind] = form.ids[x.key];
     const v = kind === 'choice' ? JSON.stringify(x.a) : kind === 'date' ? (x.iso || '') : x.a;
     return v ? `&${id}=${encodeURIComponent(v)}` : '';

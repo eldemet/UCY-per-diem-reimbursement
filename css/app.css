@@ -496,3 +496,7 @@ table { border-collapse: collapse; width: 100%; }
 .ucyform-submit { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.25rem; margin-top: 1rem; padding: .85rem 1rem; border-radius: var(--r-sm); background: var(--paper); border-left: 4px solid var(--ink); }
 .ucyform-submit > div { display: flex; flex-direction: column; gap: .15rem; max-width: 60ch; }
 .ucyform-submit .muted { font-size: .875rem; }
+
+.a-note { font-size: .8125rem; color: var(--ink); background: var(--sign-soft); border-left: 3px solid var(--sign); padding: .25rem .5rem; margin-top: .3rem; border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+@media (min-width: 48rem) { .answers .a-note { grid-column: 2; } }
+[data-wrap="formProjectOther"] .field-note { margin-top: .3rem; }

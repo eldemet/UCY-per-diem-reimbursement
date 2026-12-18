@@ -6,7 +6,7 @@ import { CATEGORIES, CAT, missingSlots, slotCount, INBOX, typeOptions, typeLabel
 import { analyze, thumbnailOnly } from './suggest.js';
 import { classify, suggestTripFromDocs } from './classify.js';
 import { newTrip, newSegment, computeTrip, computeSegments, STATUSES, tripNights, fmtDate, tripLabel, slug, hotelActual, hotelBasisText, expenseEur, rulesOf, eventWindow, mealDaysOf } from './trip.js';
-import { ENTITIES, AIRPORT_OPTIONS, formsFor, formAnswers, attachmentPlan, LINKS, KIOS_PROJECTS, asksProject, projectChoice, prefillUrl } from './ucyform.js';
+import { ENTITIES, AIRPORT_OPTIONS, formsFor, formAnswers, attachmentPlan, LINKS, KIOS_PROJECTS, asksProject, projectChoice, prefillUrl, OTHER_PROJECT, isOtherProject, KIOS_ARTICLE } from './ucyform.js';
 import { buildSubmission, submissionZip, submissionZipName, fmtMB } from './submission.js';
 import { OFFICIAL_DATASET_URL } from './official.js';
 import { summaryHtml, setSummaryLogos } from './summary.js';
@@ -15,7 +15,7 @@ import { buildPackage, printPdf } from './package.js';
 import { initInstall, onInstallChange, isStandalone, device, installOffered, promptInstall, appUrl, qrSvg } from './install.js';
 import { icon } from './icons.js';
 
-const APP_VERSION = '1.7.1';
+const APP_VERSION = '1.7.2';
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26,12 +26,14 @@ const eur = (n) => (n === null || n === undefined) ? '—' : '€' + money(n);
 const ACCEPT = 'application/pdf,image/*,.pdf,.jpg,.jpeg,.png,.heic,.webp';
 
 const DEFAULT_PROFILE = { entity: 'Κέντρο Aριστείας για Έρευνα και Καινοτομία - «ΚΟΙΟΣ»', department: '', rules: 'ucy' };
+/** Άρθρο for new trips: the saved one, else "KIOS funding" for KIOS. */
+const defaultArticle = (p = state.profile) => p.article ?? (asksProject(p) ? KIOS_ARTICLE : '');
 const state = { schedules: [], splits: DEFAULT_SPLITS, profile: DEFAULT_PROFILE, highlight: new Set() };
 
 /** A new trip with the person's saved UCY details and default rules. */
 function freshTrip(over = {}) {
   const p = state.profile;
-  return newTrip({ entity: p.entity || '', department: p.department || '', rules: p.rules || 'ucy', ...over });
+  return newTrip({ entity: p.entity || '', department: p.department || '', article: defaultArticle(p), rules: p.rules || 'ucy', ...over });
 }
 initInstall(); // as early as possible, so the browser's install offer is not missed
 const main = $('#main');
@@ -629,9 +631,14 @@ async function renderTrip(id) {
           <label class="field span-2"><span>Τμήμα / Οντότητα <span class="muted">(entity)</span></span><select data-f="entity">
             <option value="">Choose…</option>${ENTITIES.map((e) => `<option ${e === trip.entity ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select></label>
           <label class="field span-2 ${asksProject(trip) ? '' : 'hidden'}" data-wrap="formProject"><span>Αριθμός / Ακρωνύμιο Ερευνητικού Έργου <span class="muted">(research project, asked for KIOS)</span></span><select data-f="formProject">
-            <option value="">Choose…</option>${KIOS_PROJECTS.map((p) => `<option ${p === projectChoice(trip) ? 'selected' : ''}>${esc(p)}</option>`).join('')}</select></label>
+            <option value="">Choose…</option>${KIOS_PROJECTS.map((p) => `<option ${!isOtherProject(trip) && p === projectChoice(trip) ? 'selected' : ''}>${esc(p)}</option>`).join('')}
+            <option value="${OTHER_PROJECT}" ${isOtherProject(trip) ? 'selected' : ''}>Other project (type its name)</option></select></label>
+          <label class="field span-2 ${asksProject(trip) && isOtherProject(trip) ? '' : 'hidden'}" data-wrap="formProjectOther"><span>Project name or number</span>
+            <input data-f="formProjectOther" value="${esc(trip.formProjectOther || '')}" placeholder="e.g. 916000-NEWPROJECT">
+            <span class="field-note">The form’s list has no “Other”, so choose the nearest option there; this name goes into the comments for the office.</span></label>
           <label class="field"><span>Τμήμα <span class="muted">(department code)</span></span><input data-f="department" value="${esc(trip.department || '')}" placeholder="e.g. ΗΜΜΥ"></label>
-          <label class="field"><span>Άρθρο <span class="muted">(budget article)</span></span><input data-f="article" value="${esc(trip.article || '')}"></label>
+          <label class="field"><span>Άρθρο <span class="muted">(budget article)</span></span><input data-f="article" list="articles" value="${esc(trip.article || '')}" placeholder="${asksProject(trip) ? KIOS_ARTICLE : ''}"></label>
+          <datalist id="articles"><option value="${KIOS_ARTICLE}"></option></datalist>
           <label class="field span-2"><span>Getting to the airport in Cyprus</span><select data-f="airport">${AIRPORT_OPTIONS.map((o) => `<option value="${o.key}" ${(trip.airport || '') === o.key ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}</select></label>
           <label class="check span-2"><input type="checkbox" data-f="agencyPays" ${trip.agencyPays ? 'checked' : ''}> The University pays the travel agency for the air ticket</label>
           <label class="check span-2"><input type="checkbox" data-f="advance" ${trip.advance ? 'checked' : ''}> Advance payment before the trip <span class="muted">(two forms: before departure and after return)</span></label>
@@ -770,7 +777,8 @@ async function renderTrip(id) {
           <li class="${x.missing ? 'is-missing' : ''}">
             <span class="q-n">${esc(x.n)}</span>
             <div class="q-body"><span class="q" lang="el">${esc(x.q)}</span><span class="q-en">${esc(x.en)}</span>
-              <span class="a" lang="el">${x.a ? esc(x.a).replace(/\n/g, '<br>') : x.missing ? 'Missing' : '—'}</span></div>
+              <span class="a" lang="el">${x.a ? esc(x.a).replace(/\n/g, '<br>') : x.missing ? 'Missing' : '—'}</span>
+              ${x.note ? `<span class="a-note">${esc(x.note)}</span>` : ''}</div>
             ${x.a ? `<button class="btn-icon" data-copy="${form.key}:${i}" title="Copy answer ${esc(x.n)}">${icon('copy')}<span class="sr">Copy answer ${esc(x.n)}</span></button>` : '<span></span>'}
           </li>`).join('')}</ol>
         <h4 class="atts-head">Attachments</h4>
@@ -862,7 +870,16 @@ async function renderTrip(id) {
     if (f === 'mealDays') v = v === '' ? null : Math.max(0, parseInt(v, 10) || 0);
     trip[f] = v;
     if (f === 'otherFunding') main.querySelector('[data-wrap="otherFunding"]').classList.toggle('hidden', !v);
-    if (f === 'entity') main.querySelector('[data-wrap="formProject"]').classList.toggle('hidden', !asksProject(trip));
+    if (f === 'entity' || f === 'formProject') {
+      if (f === 'formProject' && v === OTHER_PROJECT && !trip.formProjectOther && trip.project) {
+        trip.formProjectOther = trip.project;
+        $('[data-f="formProjectOther"]').value = trip.project;
+      }
+      main.querySelector('[data-wrap="formProject"]').classList.toggle('hidden', !asksProject(trip));
+      $('[data-f="article"]').placeholder = asksProject(trip) ? KIOS_ARTICLE : '';
+      main.querySelector('[data-wrap="formProjectOther"]').classList.toggle('hidden', !(asksProject(trip) && isOtherProject(trip)));
+      if (f === 'formProject' && v === OTHER_PROJECT) $('[data-f="formProjectOther"]').focus();
+    }
     if (f === 'project' && !trip.formProject) { const sel = $('[data-f="formProject"]'); if (sel) sel.value = projectChoice(trip); }
     if (f === 'eventFrom') $('[data-f="eventTo"]').min = v || '';
     if (f === 'airport') {
@@ -1574,6 +1591,7 @@ async function renderSettings() {
         <label class="field span-2"><span>Τμήμα / Οντότητα <span class="muted">(entity)</span></span><select name="entity">
           <option value="">Choose…</option>${ENTITIES.map((e) => `<option ${e === state.profile.entity ? 'selected' : ''}>${esc(e)}</option>`).join('')}</select></label>
         <label class="field"><span>Τμήμα <span class="muted">(department code)</span></span><input name="department" value="${esc(state.profile.department || '')}" placeholder="e.g. ΗΜΜΥ"></label>
+        <label class="field"><span>Άρθρο <span class="muted">(budget article for new trips)</span></span><input name="article" list="articlesS" value="${esc(defaultArticle())}"><datalist id="articlesS"><option value="${KIOS_ARTICLE}"></option></datalist></label>
         <label class="field"><span>New trips are paid by</span><select name="rules">${Object.values(RULES).map((r) => `<option value="${r.key}" ${state.profile.rules === r.key ? 'selected' : ''}>${esc(r.label)}</option>`).join('')}</select></label>
         <div class="span-2 page-actions"><button class="btn btn-primary" type="submit">Save details</button>
           <a class="btn btn-ghost" href="${esc(LINKS.single)}" target="_blank" rel="noopener">${icon('link')} The UCY form</a></div>
@@ -1667,7 +1685,7 @@ async function renderSettings() {
   $('#profileForm').addEventListener('submit', async (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    state.profile = { entity: fd.get('entity') || '', department: (fd.get('department') || '').trim(), rules: fd.get('rules') || 'ucy' };
+    state.profile = { entity: fd.get('entity') || '', department: (fd.get('department') || '').trim(), article: (fd.get('article') || '').trim(), rules: fd.get('rules') || 'ucy' };
     await db.setKV('profile', state.profile);
     toast('Details saved. New trips will use them.');
   });

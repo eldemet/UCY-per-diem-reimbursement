@@ -109,7 +109,7 @@ function writeAnswers(w, { trip, form, answers, built, computed, files }) {
 
   w.heading('Απαντήσεις');
   w.table([{ title: 'Αρ.', w: 0.06 }, { title: 'Ερώτηση', w: 0.42 }, { title: 'Απάντηση', w: 0.52 }],
-    answers.map((x) => ({ cells: [x.n, x.q, x.a || (x.required ? 'ΛΕΙΠΕΙ' : '—')], colors: [COL.muted, COL.muted, x.missing ? COL.bad : COL.ink] })), { size: 9 });
+    answers.map((x) => ({ cells: [x.n, x.q, (x.a || (x.required ? 'ΛΕΙΠΕΙ' : '—')) + (x.note ? '\n(εκτός λίστας της φόρμας: επιλέξτε την πλησιέστερη επιλογή· το όνομα μπαίνει στα σχόλια)' : '')], colors: [COL.muted, COL.muted, x.missing ? COL.bad : COL.ink] })), { size: 9 });
 
   w.heading('Επισυναπτόμενα');
   const rows = [];

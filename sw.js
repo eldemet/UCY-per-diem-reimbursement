@@ -1,6 +1,6 @@
 // Offline support: the app shell is cached on install; same-origin requests are served
 // cache-first and refreshed in the background. Exchange-rate APIs go straight to the network.
-const VERSION = 'perdiem-v1.7.1';
+const VERSION = 'perdiem-v1.7.2';
 const SHELL = [
   './',
   './index.html',

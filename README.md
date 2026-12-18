@@ -99,7 +99,7 @@ Policy 228/2026 replaces the paper forms with electronic ones (Microsoft Forms, 
 - **“Ενιαία Υποβολή Στοιχείων Ταξιδιού”**: the single submission after the trip, within 7 working days of returning. The advance-payment link (forms.cloud.microsoft/e/iWgqw53wSD) opens this same form, used before departure.
 - **“Υποβολή Εξόδων Ταξιδιού – Μετά την Επιστροφή”**: after return, to settle an advance.
 
-Tick “Advance payment” under Trip details to prepare the advance (before departure) and the settlement (after return) instead of the single submission. For KIOS, both forms also ask for the research project (“Αριθμός / Ακρωνύμιο Ερευνητικού Έργου”). The app offers the KIOS project list from the form and picks the one matching the trip's project name.
+Tick “Advance payment” under Trip details to prepare the advance (before departure) and the settlement (after return) instead of the single submission. For KIOS, both forms also ask for the research project (“Αριθμός / Ακρωνύμιο Ερευνητικού Έργου”). The app offers the KIOS project list from the form and picks the one matching the trip's project name. For a project missing from that list, choose “Other project” and type its name: the form's list has no “Other”, so the app notes this and adds the name to the comments for the office. The Άρθρο (budget article) of KIOS trips defaults to “KIOS funding”; change it per trip, or the default in Settings.
 
 The pack for the office contains:
 

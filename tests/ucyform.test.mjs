@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { newTrip, newSegment, computeTrip, mealDaysOf, eventWindow } from '../js/trip.js';
-import { formAnswers, attachmentPlan, FORMS, formsFor, formDate, euro, prefillUrl, projectChoice, KIOS_PROJECTS } from '../js/ucyform.js';
+import { formAnswers, attachmentPlan, FORMS, formsFor, formDate, euro, prefillUrl, projectChoice, KIOS_PROJECTS, OTHER_PROJECT } from '../js/ucyform.js';
 import { missingSlots } from '../js/categories.js';
 import { DEFAULT_SPLITS } from '../js/perdiem.js';
 
@@ -138,4 +138,24 @@ test('pre-filled link carries the answers by question id', () => {
   assert.equal(url.searchParams.get('rd8a68165d0e948dc900716228520b71e'), 'Steering committee');
   assert.equal(url.searchParams.get('r4bf58c73bda9472d8bcaa4e2cf360a05'), null);   // empty answers are left out
   assert.equal(FORMS.before.link, FORMS.single.link);   // the advance link opens the same form
+});
+
+test('a project missing from the form’s list can be typed', () => {
+  const t = brussels({ formProject: OTHER_PROJECT, formProjectOther: '916000-NEWPROJECT', formComments: 'Taxi receipts in cash.' });
+  const a = A(t);
+  assert.equal(a.project.a, '916000-NEWPROJECT');
+  assert.ok(!a.project.missing);
+  assert.match(a.project.note, /Not in the form’s list/);
+  assert.equal(a['20'].a, 'Ερευνητικό έργο: 916000-NEWPROJECT (δεν περιλαμβάνεται στη λίστα της φόρμας)\nTaxi receipts in cash.');
+  const url = new URL(prefillUrl(FORMS.single, formAnswers(t, [], [sched], DEFAULT_SPLITS)));
+  assert.equal(url.searchParams.get('r604fc20fa2dc4148b9e984cc8dc0a3ca'), null);   // no such option in the form
+  assert.match(url.searchParams.get('r9adf30b85570483ebd0c612c6ec7c4d2'), /916000-NEWPROJECT/);
+  assert.ok(A(brussels({ formProject: OTHER_PROJECT, formProjectOther: '' })).project.missing);
+  assert.equal(A(brussels({ formProject: OTHER_PROJECT, formProjectOther: 'X', entity: 'ΠΟΛΥΤΕΧΝΙΚΗ ΣΧΟΛΗ' }))['20'].a, '');
+});
+
+test('Άρθρο: “KIOS funding” for KIOS trips unless another is written', () => {
+  assert.equal(A(brussels({ article: '' }))['2'].a, 'KIOS funding');
+  assert.equal(A(brussels({ article: '3.2.1' }))['2'].a, '3.2.1');
+  assert.ok(A(brussels({ article: '', entity: 'ΠΟΛΥΤΕΧΝΙΚΗ ΣΧΟΛΗ' }))['2'].missing);
 });
